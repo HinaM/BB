@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>語感偵查局 v2.0：台灣用語 × 新流行支語 × 事實查核真假大判官</title>
+  <!-- 載入 Google Fonts：Noto Serif TC（標題、檔案號、印章）與 Noto Sans TC（內文、按鈕） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. 設計系統與全域變數（復古現代「事實查核新聞室 × 台灣偵查檔案」）
+       ========================================================================== */
+    :root {
+      --bg-paper: #F6F2E9;       /* 溫潤新聞紙米白底色 */
+      --bg-card: #FFFDF8;        /* 檔案卡片微暖米白 */
+      --bg-sub: #EDE7DA;         /* 檔案內頁次要底色 */
+      --ink: #1E1D1A;            /* 深墨黑文字與俐落線框 */
+      --ink-muted: #57534E;      /* 次要說明灰墨 */
+      --border-soft: #D6CFC2;    /* 輔助分隔線 */
+      --red: #C6352B;            /* 查核駁回硃砂紅 */
+      --red-bg: #FDECEB;
+      --green: #1B6B4F;          /* 查核屬實翡翠綠 */
+      --green-bg: #E6F4EE;
+      --amber: #B97B16;          /* 警戒琥珀金 */
+      --amber-bg: #FDF4E3;
+      --purple: #6D3B9E;         /* 新潮霓虹紫（標記近期流行支語） */
+      --purple-bg: #F3EBF9;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-hard: 4px 4px 0 #1E1D1A;
+      --shadow-soft: 0 6px 20px rgba(30, 29, 26, 0.08);
+      --font-sans: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-serif: 'Noto Serif TC', Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.65;
+      min-height: 100vh;
+      /* 報紙油墨點狀微紋理 */
+      background-image: radial-gradient(rgba(30, 29, 26, 0.06) 1px, transparent 0);
+      background-size: 22px 22px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: var(--font-serif);
+    }
+
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    /* ==========================================================================
+       2. 頂部報頭導覽列
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(246, 242, 233, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--ink);
+      padding: 0.7rem 1rem;
+    }
+
+    .topbar-inner {
+      max-width: 980px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-align: left;
+    }
+
+    .brand-seal {
+      background: var(--ink);
+      color: var(--bg-card);
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 0.9rem;
+      padding: 0.3rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.08em;
+      border: 1.5px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--red);
+    }
+
+    .brand-title {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.15rem;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      display: block;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .nav-btn {
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: 1.5px solid var(--ink);
+      background: var(--bg-card);
+      color: var(--ink);
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-sub);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.active {
+      background: var(--ink);
+      color: var(--bg-card);
+    }
+
+    /* ==========================================================================
+       3. 主容器與視圖切換
+       ========================================================================== */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    .view {
+      display: none;
+      animation: fadeSlide 0.28s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 標籤徽章系統 */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.76rem;
+      font-weight: 900;
+      padding: 0.22rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+      border: 1.5px solid currentColor;
+    }
+
+    .badge-green { background: var(--green-bg); color: var(--green); }
+    .badge-red { background: var(--red-bg); color: var(--red); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber); }
+    .badge-purple { background: var(--purple-bg); color: var(--purple); }
+    .badge-ink { background: var(--bg-sub); color: var(--ink); }
+
+    /* ==========================================================================
+       4. 首頁儀表板（新聞室頭版 × 五大模式）
+       ========================================================================== */
+    .hero {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 1.85rem 1.75rem;
+      box-shadow: var(--shadow-hard);
+      margin-bottom: 1.75rem;
+      position: relative;
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1.5px dashed var(--border-soft);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.06em;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.6rem, 3.8vw, 2.3rem);
+      font-weight: 900;
+      line-height: 1.32;
+      margin-bottom: 0.85rem;
+    }
+
+    .hero h1 .hl-purple { color: var(--purple); }
+    .hero h1 .hl-red { color: var(--red); }
+
+    .hero-desc {
+      font-size: 0.96rem;
+      color: var(--ink-muted);
+      max-width: 760px;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(275px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .mode-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      box-shadow: 3px 3px 0 rgba(30, 29, 26, 0.15);
+      transition: all 0.18s ease;
+    }
+
+    .mode-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    .mode-card.featured {
+      background: linear-gradient(180deg, #FFFDF8 0%, #F1F8F5 100%);
+      border-width: 2px;
+    }
+
+    .mode-card h2 {
+      font-size: 1.22rem;
+      font-weight: 900;
+      margin: 0.65rem 0 0.45rem;
+    }
+
+    .mode-card p {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      margin-bottom: 1.15rem;
+    }
+
+    .mode-cta {
+      font-weight: 900;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1.5px dashed var(--border-soft);
+      padding-top: 0.7rem;
+      color: var(--ink);
+    }
+
+    /* ==========================================================================
+       5. 測驗介面（進度條、檔案卡片、蓋章動效、三種題型、解密卡）
+       ========================================================================== */
+    .quiz-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .quiz-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .stat-pill {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      padding: 0.28rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .stat-pill.combo {
+      background: var(--amber-bg);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-sub);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      width: 0%;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .question-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      box-shadow: var(--shadow-hard);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .q-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1.5px dashed var(--border-soft);
+    }
+
+    .q-num {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--ink-muted);
+    }
+
+    /* 旋轉蓋章動效 */
+    .stamp {
+      position: absolute;
+      top: 1.15rem;
+      right: 1.25rem;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.1em;
+      padding: 0.35rem 0.85rem;
+      border: 3.5px solid currentColor;
+      border-radius: 8px;
+      background: rgba(255, 253, 248, 0.92);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(2.6) rotate(-25deg);
+      z-index: 15;
+      box-shadow: inset 0 0 0 2px rgba(255, 253, 248, 0.7);
+    }
+
+    .stamp.show {
+      animation: stampSlam 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .stamp.green { color: var(--green); }
+    .stamp.red { color: var(--red); }
+    .stamp.amber { color: var(--amber); }
+    .stamp.purple { color: var(--purple); }
+
+    @keyframes stampSlam {
+      0% { opacity: 0; transform: scale(2.6) rotate(-28deg); }
+      65% { opacity: 1; transform: scale(0.92) rotate(-8deg); }
+      100% { opacity: 0.96; transform: scale(1) rotate(-11deg); }
+    }
+
+    .q-text {
+      font-size: clamp(1.08rem, 2.4vw, 1.3rem);
+      font-weight: 700;
+      line-height: 1.6;
+      margin-bottom: 1.35rem;
+      color: var(--ink);
+    }
+
+    /* 題型 1：事實查核證物卡 + 真假大判官按鈕 */
+    .evidence-box {
+      background: var(--bg-paper);
+      border: 1.5px solid var(--ink);
+      border-left: 6px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .evidence-label {
+      font-family: var(--font-serif);
+      font-size: 0.8rem;
+      font-weight: 900;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      margin-bottom: 0.45rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .evidence-quote {
+      font-family: var(--font-serif);
+      font-size: clamp(1.08rem, 2.3vw, 1.26rem);
+      font-weight: 700;
+      line-height: 1.65;
+      color: var(--ink);
+    }
+
+    .tf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    .tf-btn {
+      padding: 1.15rem 1rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--ink);
+      background: var(--bg-card);
+      font-weight: 900;
+      font-size: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      transition: all 0.15s ease;
+      box-shadow: 3px 3px 0 rgba(30, 29, 26, 0.15);
+    }
+
+    .tf-btn .tf-sub {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    .tf-btn.btn-true:hover:not(:disabled) {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+      transform: translateY(-2px);
+    }
+
+    .tf-btn.btn-false:hover:not(:disabled) {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+      transform: translateY(-2px);
+    }
+
+    .tf-btn.selected-correct {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .tf-btn.selected-correct .tf-sub { color: rgba(255,255,255,0.88); }
+
+    .tf-btn.selected-wrong {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .tf-btn.selected-wrong .tf-sub { color: rgba(255,255,255,0.88); }
+
+    .tf-btn:disabled { cursor: default; opacity: 0.72; }
+    .tf-btn.selected-correct:disabled, .tf-btn.selected-wrong:disabled { opacity: 1; }
+
+    /* 題型 2：四選一選項 */
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 0.95rem 1.1rem;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--ink);
+      background: var(--bg-paper);
+      font-size: 0.98rem;
+      font-weight: 500;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      background: #fff;
+      transform: translateX(3px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .option-btn:disabled { cursor: default; }
+
+    .option-key {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.82rem;
+    }
+
+    .option-btn.correct {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 700;
+    }
+    .option-btn.correct .option-key {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+
+    .option-btn.wrong {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .option-btn.wrong .option-key {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    /* 題型 3：互動找碴題 */
+    .spot-hint {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--purple);
+      margin-bottom: 0.7rem;
+    }
+
+    .spot-box {
+      background: var(--bg-paper);
+      border: 1.5px dashed var(--ink);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      font-size: 1.12rem;
+      line-height: 2.2;
+      margin-bottom: 1rem;
+    }
+
+    .spot-token {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      margin: 0.12rem 0.15rem;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-card);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .spot-token:hover:not(.locked) {
+      border-color: var(--purple);
+      background: var(--purple-bg);
+    }
+
+    .spot-token.selected {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .spot-token.is-correct {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .spot-token.is-wrong {
+      background: var(--red-bg);
+      border-color: var(--red);
+      color: var(--red);
+      text-decoration: line-through;
+    }
+
+    /* 查核解密卡與官方來源卡 */
+    .feedback-card {
+      margin-top: 1.35rem;
+      padding: 1.3rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-sub);
+      border: 1.5px solid var(--ink);
+      border-left: 6px solid var(--green);
+      display: none;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .feedback-card.show { display: block; }
+    .feedback-card.is-wrong { border-left-color: var(--red); }
+
+    .feedback-title {
+      font-family: var(--font-serif);
+      font-size: 1.08rem;
+      font-weight: 900;
+      margin-bottom: 0.55rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .feedback-desc {
+      font-size: 0.94rem;
+      color: var(--ink);
+      margin-bottom: 0.85rem;
+    }
+
+    /* 官方查核來源專屬卡 */
+    .source-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .source-meta {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .source-org {
+      font-size: 0.78rem;
+      font-weight: 900;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+    }
+
+    .source-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 0.15rem;
+    }
+
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: var(--ink);
+      color: var(--bg-card);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .source-link:hover {
+      background: var(--green);
+      transform: translateY(-1px);
+    }
+
+    /* 通用按鈕 */
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg-card);
+      font-weight: 700;
+      font-size: 0.96rem;
+      padding: 0.78rem 1.45rem;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--ink);
+      box-shadow: 3px 3px 0 rgba(30, 29, 26, 0.25);
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .btn-primary:hover {
+      background: var(--green);
+      border-color: var(--green);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      font-weight: 700;
+      font-size: 0.94rem;
+      padding: 0.74rem 1.25rem;
+      border-radius: var(--radius-sm);
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-sub);
+    }
+
+    .action-row {
+      margin-top: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .kbd-hint {
+      font-size: 0.78rem;
+      color: var(--ink-muted);
+    }
+
+    /* ==========================================================================
+       6. 結算報告介面
+       ========================================================================== */
+    .report-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.75rem;
+      box-shadow: var(--shadow-hard);
+    }
+
+    .report-header {
+      text-align: center;
+      border-bottom: 1.5px dashed var(--border-soft);
+      padding-bottom: 1.4rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 2px solid var(--green);
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.45rem;
+      padding: 0.4rem 1.25rem;
+      border-radius: 10px;
+      margin: 0.6rem 0;
+    }
+
+    .report-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .metric-box {
+      background: var(--bg-paper);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 1rem 0.75rem;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-family: var(--font-serif);
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .metric-label {
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .skill-bars { margin-bottom: 1.75rem; }
+
+    .skill-item { margin-bottom: 0.85rem; }
+
+    .skill-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.3rem;
+    }
+
+    .skill-track {
+      height: 12px;
+      background: var(--bg-sub);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1.5px solid var(--ink);
+    }
+
+    .skill-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.6s ease;
+    }
+
+    .review-section {
+      margin-top: 1.75rem;
+      border-top: 1.5px dashed var(--border-soft);
+      padding-top: 1.25rem;
+    }
+
+    details.review-item {
+      background: var(--bg-paper);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.65rem;
+    }
+
+    details.review-item summary {
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    details.review-item summary::-webkit-details-marker { display: none; }
+
+    .review-body {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--border-soft);
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+    }
+
+    /* ==========================================================================
+       7. 檔案圖鑑庫（詞彙對照庫 + TFC 真假檔案庫）
+       ========================================================================== */
+    .glossary-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-bottom: 1.2rem;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 0.75rem;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-sm);
+      font-size: 0.96rem;
+      font-family: var(--font-sans);
+      background: var(--bg-card);
+      margin-bottom: 0.85rem;
+    }
+
+    .search-box:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(109, 59, 158, 0.2);
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-btn {
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      border: 1.5px solid var(--ink);
+      background: var(--bg-card);
+      color: var(--ink);
+    }
+
+    .filter-btn.active {
+      background: var(--ink);
+      color: var(--bg-card);
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .term-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 1.05rem;
+      box-shadow: 2px 2px 0 rgba(30, 29, 26, 0.12);
+    }
+
+    .term-pair {
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 1.08rem;
+      margin: 0.45rem 0 0.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .term-cn { color: var(--purple); }
+    .term-tw { color: var(--green); }
+
+    .term-note {
+      font-size: 0.86rem;
+      color: var(--ink-muted);
+    }
+
+    .tfc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+
+    .tfc-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--ink);
+      border-top: 5px solid var(--ink);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: 3px 3px 0 rgba(30, 29, 26, 0.12);
+    }
+
+    .tfc-card.is-true { border-top-color: var(--green); }
+    .tfc-card.is-false { border-top-color: var(--red); }
+
+    .tfc-card h3 {
+      font-size: 1.02rem;
+      line-height: 1.5;
+      margin: 0.45rem 0;
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink);
+      color: var(--bg-card);
+      padding: 0.7rem 1.25rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 響應式微調 */
+    @media (max-width: 640px) {
+      .brand-sub { display: none; }
+      .hero { padding: 1.35rem 1.15rem; }
+      .question-card { padding: 1.25rem 1.1rem; }
+      .tf-grid { grid-template-columns: 1fr; }
+      .stamp { top: 0.75rem; right: 0.75rem; font-size: 0.95rem; padding: 0.25rem 0.6rem; }
+      .report-metrics { grid-template-columns: 1fr; }
+      .kbd-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部報頭導覽列 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" onclick="switchView('home')" aria-label="回到首頁">
+        <span class="brand-seal">偵查局 v2.0</span>
+        <div>
+          <span class="brand-title">語感偵查局</span>
+          <span class="brand-sub">台灣用語 × 新流行支語 × 事實查核真假大判官</span>
+        </div>
+      </button>
+      <nav class="nav-actions">
+        <button class="nav-btn active" id="nav-home" onclick="switchView('home')">首頁</button>
+        <button class="nav-btn" id="nav-glossary" onclick="switchView('glossary')">檔案圖鑑庫</button>
+        <button class="nav-btn" id="sound-toggle" onclick="toggleSound()" title="開關音效">🔊 音效開</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== 1. 首頁儀表板 ==================== -->
+    <section id="view-home" class="view active">
+      <div class="hero">
+        <div class="hero-top">
+          <span>檔案編號：TW-FACT-2026-V2</span>
+          <span class="badge badge-purple">收錄 44 題實戰題庫 × 12 則 TFC 真假判官</span>
+        </div>
+        <h1>台灣用語 × <span class="hl-purple">新流行支語</span> × <span class="hl-red">事實查核真假大判官</span></h1>
+        <p class="hero-desc">
+          分得清 2024–2026 爆紅的「硬控、班味、鬆弛感、那咋了」與台灣 Threads 本土新詞「留友看、好解」嗎？面對真假難辨的兩岸建設、軍演與法規傳言，你能化身事實查核大判官一秒識破嗎？
+        </p>
+        <div class="hero-pills">
+          <span class="badge badge-purple">🔥 2024–2026 新流行支語</span>
+          <span class="badge badge-red">⚖️ TFC 事實查核真假判官（附原文連結）</span>
+          <span class="badge badge-green">🇹🇼 日常科技與同詞異義</span>
+          <span class="badge badge-amber">🛡️ 支語警察防誤殺溯源</span>
+        </div>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-card featured" onclick="startQuiz('comprehensive')">
+          <div>
+            <span class="badge badge-green">推薦模式・16 題</span>
+            <h2>綜合特務測驗</h2>
+            <p>按比例隨機抽選：近期新流行支語 5 題 + 事實查核真假判官 5 題 + 日常與同詞異義 4 題 + 防誤殺溯源 2 題，產出完整五大維度報告。</p>
+          </div>
+          <div class="mode-cta">
+            <span>啟動綜合評測</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button class="mode-card" onclick="startQuiz('trend')">
+          <div>
+            <span class="badge badge-purple">專攻模式・14 題</span>
+            <h2>近期新流行支語專攻</h2>
+            <p>聚焦 2024–2026 小紅書、抖音、B站、淘寶流入台灣的新詞（硬控、班味、偷感、紅溫等），並混入台灣 Threads 本土新詞考驗辨識力！</p>
+          </div>
+          <div class="mode-cta">
+            <span>挑戰流行語偵測</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button class="mode-card" onclick="startQuiz('factcheck')">
+          <div>
+            <span class="badge badge-red">專攻模式・12 題</span>
+            <h2>事實查核：真假大判官</h2>
+            <p>全部為「✅ 查核屬實」vs「❌ 假訊息／誤導」是非判官題！取材自台灣事實查核中心（TFC）真實報告，每題皆附官方來源與原文連結。</p>
+          </div>
+          <div class="mode-cta">
+            <span>進入真假判官席</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button class="mode-card" onclick="startQuiz('daily_origin')">
+          <div>
+            <span class="badge badge-amber">專攻模式・12 題</span>
+            <h2>日常用語與防誤殺</h2>
+            <p>涵蓋日常科技支語、同詞異義陷阱（窩心、土豆、走心），以及「防誤殺溯源」，避免把港語、日語借詞或台灣原生詞誤殺成支語。</p>
+          </div>
+          <div class="mode-cta">
+            <span>進行語源鑑識</span>
+            <span>→</span>
+          </div>
+        </button>
+
+        <button class="mode-card" onclick="switchView('glossary')">
+          <div>
+            <span class="badge badge-ink">隨查隨學・全檔案</span>
+            <h2>檔案圖鑑庫</h2>
+            <p>隨時檢索「詞彙對照與溯源庫」（含額外補充新詞）與「TFC 事實查核真假檔案庫」，支援關鍵字即時搜尋與原文連結直達。</p>
+          </div>
+          <div class="mode-cta">
+            <span>開啟偵查檔案庫</span>
+            <span>→</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 測驗介面 ==================== -->
+    <section id="view-quiz" class="view">
+      <div class="quiz-topbar">
+        <button class="nav-btn" onclick="switchView('home')">← 返回大廳</button>
+        <div class="quiz-stats">
+          <span class="stat-pill" id="stat-mode">綜合特務測驗</span>
+          <span class="stat-pill" id="stat-score">得分：0</span>
+          <span class="stat-pill combo" id="stat-combo">🔥 連擊 0</span>
+        </div>
+      </div>
+
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="question-card" id="question-card">
+        <!-- 旋轉蓋章層 -->
+        <div class="stamp" id="stamp-el">精準辨識</div>
+
+        <div class="q-header">
+          <span class="q-num" id="q-num">第 1 / 16 題</span>
+          <span class="badge badge-green" id="q-cat-badge">分類</span>
+          <span class="badge badge-ink" id="q-tag-badge" style="display:none;">標籤</span>
+        </div>
+
+        <!-- 題型 1：事實查核真假判官 (tf) -->
+        <div id="tf-container" style="display: none;">
+          <div class="evidence-box">
+            <div class="evidence-label">
+              <span>📂 網路流傳敘事證物卡</span>
+              <span id="tf-evidence-tag">傳言類型</span>
+            </div>
+            <div class="evidence-quote" id="tf-quote"></div>
+          </div>
+          <div class="tf-grid">
+            <button class="tf-btn btn-true" id="btn-tf-true" onclick="handleTfAnswer(true)">
+              <span>✅ 真實／查核屬實</span>
+              <span class="tf-sub">快捷鍵：1 或 T</span>
+            </button>
+            <button class="tf-btn btn-false" id="btn-tf-false" onclick="handleTfAnswer(false)">
+              <span>❌ 假訊息／錯誤誤導</span>
+              <span class="tf-sub">快捷鍵：2 或 F</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 題型 2：四選一 (choice) -->
+        <div id="choice-container" style="display: none;">
+          <div class="q-text" id="choice-q-text"></div>
+          <div class="options-list" id="options-list"></div>
+        </div>
+
+        <!-- 題型 3：互動找碴 (spot) -->
+        <div id="spot-container" style="display: none;">
+          <div class="q-text" id="spot-q-text"></div>
+          <div class="spot-hint">🔎 互動找碴：請點擊下方句子中對應的詞彙片段，選完後按下提交鑑識！</div>
+          <div class="spot-box" id="spot-box"></div>
+          <button class="btn-primary" id="spot-submit-btn" onclick="submitSpotAnswer()">提交鑑識結果</button>
+        </div>
+
+        <!-- 查核解密卡 -->
+        <div class="feedback-card" id="feedback-card">
+          <div class="feedback-title" id="feedback-title"></div>
+          <div class="feedback-desc" id="feedback-desc"></div>
+          <!-- 官方查核來源卡（僅事實查核題顯示） -->
+          <div class="source-card" id="source-card" style="display: none;">
+            <div class="source-meta">
+              <div class="source-org" id="source-org"></div>
+              <div class="source-title" id="source-title"></div>
+            </div>
+            <a class="source-link" id="source-link" href="#" target="_blank" rel="noopener noreferrer">
+              前往查核中心查看原文 ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <span class="kbd-hint" id="kbd-hint">快捷鍵：1-4 選答案 ｜ Enter 下一題</span>
+          <button class="btn-primary" id="next-btn" style="display: none;" onclick="nextQuestion()">下一題 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 結算報告介面 ==================== -->
+    <section id="view-result" class="view">
+      <div class="report-card">
+        <div class="report-header">
+          <span class="badge badge-ink" style="margin-bottom:0.4rem;">語感偵查局 v2.0・結案報告</span>
+          <h2 id="report-mode-title">綜合特務測驗 結算</h2>
+          <div class="rank-badge" id="report-rank">國寶級台味大偵探</div>
+          <p id="report-comment" style="color: var(--ink-muted); max-width: 580px; margin: 0.35rem auto 0;"></p>
+        </div>
+
+        <div class="report-metrics">
+          <div class="metric-box">
+            <div class="metric-val" id="res-score">0</div>
+            <div class="metric-label">總得分</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="res-acc">0%</div>
+            <div class="metric-label">總正確率</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="res-combo">0</div>
+            <div class="metric-label">最高連擊</div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 0.85rem;">📊 五大維度語感與查核能力分析</h3>
+        <div class="skill-bars" id="skill-bars"></div>
+
+        <div class="action-row" style="justify-content: center; gap: 0.8rem;">
+          <button class="btn-primary" onclick="copyShareText()">📋 一鍵複製戰績小卡</button>
+          <button class="btn-secondary" onclick="restartCurrentMode()">🔄 再挑戰一次</button>
+          <button class="btn-secondary" onclick="switchView('home')">🏠 返回大廳</button>
+        </div>
+
+        <div class="review-section">
+          <h3 style="margin-bottom: 0.85rem;">🗂️ 錯題覆盤檔案</h3>
+          <div id="review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 檔案圖鑑庫 ==================== -->
+    <section id="view-glossary" class="view">
+      <div class="hero" style="padding: 1.45rem;">
+        <h2 style="font-size: 1.5rem; margin-bottom: 0.35rem;">📂 語感偵查局・檔案圖鑑庫</h2>
+        <p style="color: var(--ink-muted); font-size: 0.92rem;">整合全部 44 題詞彙與額外補充新詞，以及 12 則台灣事實查核中心（TFC）真假檔案，支援即時搜尋與原文查證。</p>
+      </div>
+
+      <div class="glossary-tabs">
+        <button class="nav-btn active" id="tab-terms" onclick="switchGlossaryTab('terms')">詞彙對照與溯源庫</button>
+        <button class="nav-btn" id="tab-tfc" onclick="switchGlossaryTab('tfc')">TFC 事實查核真假檔案（12則）</button>
+      </div>
+
+      <div id="glossary-terms-panel">
+        <input type="text" class="search-box" id="glossary-search" placeholder="🔍 搜尋關鍵字（例如：硬控、班味、留友看、沒苦硬吃、窩心、吐槽...）" oninput="renderGlossaryTerms()" />
+        <div class="filter-pills" id="glossary-filters">
+          <button class="filter-btn active" onclick="setGlossaryFilter('all', this)">全部</button>
+          <button class="filter-btn" onclick="setGlossaryFilter('trend', this)">近期新流行支語</button>
+          <button class="filter-btn" onclick="setGlossaryFilter('daily', this)">日常支語</button>
+          <button class="filter-btn" onclick="setGlossaryFilter('trap', this)">同詞異義</button>
+          <button class="filter-btn" onclick="setGlossaryFilter('origin', this)">防誤殺溯源</button>
+        </div>
+        <div class="glossary-grid" id="glossary-grid"></div>
+      </div>
+
+      <div id="glossary-tfc-panel" style="display: none;">
+        <input type="text" class="search-box" id="tfc-search" placeholder="🔍 搜尋查核案例（例如：平潭、廈金、台胞證、高雄、漢光、台積電...）" oninput="renderTfcArchive()" />
+        <div class="tfc-grid" id="tfc-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">已複製到剪貼簿！</div>
+
+  <script>
+    /* ==========================================================================
+       1. Web Audio API 輕量音效引擎（蓋章聲、答對清脆音、答錯蜂鳴、點擊）
+       ========================================================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'stamp') {
+          // 沉穩蓋章低頻頓音
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        } else if (type === 'correct') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else if (type === 'wrong') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.setValueAtTime(160, now + 0.11);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+      } catch (e) {
+        // 忽略瀏覽器音效權限限制
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-toggle').textContent = soundEnabled ? '🔊 音效開' : '🔇 音效關';
+      if (soundEnabled) playSound('click');
+    }
+
+    /* ==========================================================================
+       2. 完整 44 題題庫資料（精確收錄 12 則 TFC 真實案例 + 14 題新流行支語 + 18 題日常/陷阱/溯源）
+       ========================================================================== */
+    const QUESTIONS = [
+      // === 類別 A：factcheck（事實查核：真假大判官，12 題） ===
+      {
+        id: 1, category: 'factcheck', type: 'tf', tag: '兩岸建設傳言',
+        question: '中國建造的「平潭海峽大橋」即將連通台灣，未來上層跑高速、下層通高鐵，從中國搭高鐵到台灣只需 30 分鐘。',
+        answer: false,
+        explanation: '經台灣事實查核中心運用 Copernicus 檢視 2026 年 10 月衛星圖，平潭島東部靠台灣一側完全沒有橋體結構或工程。陸委會也多次強調兩岸並未討論通橋、台灣無此規劃，該片屬於中國單方面統戰宣傳。',
+        sourceName: '台灣事實查核中心（2026/11/13）',
+        sourceTitle: '網路流傳中國宣傳影片，誇大宣稱平潭海峽大橋將直通台灣',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/pingtan-strait-bridge-does-not-connect-to-taiwan/'
+      },
+      {
+        id: 2, category: 'factcheck', type: 'tf', tag: '統戰建設宣傳',
+        question: '中國興建的「廈金大橋」預計 2026 年主線通車後，就能從廈門直接開車連通至台灣金門本島。',
+        answer: false,
+        explanation: '目前中國興建的所謂「廈金大橋」僅限於廈門端，實際上是連接廈門島與大嶝島上的翔安國際機場，完全沒有連接到金門。陸委會亦重申台灣並無兩岸通橋政策。',
+        sourceName: '台灣事實查核中心（2026/09/04）',
+        sourceTitle: '中國廈金大橋僅能連結廈門兩島，無法直通金門',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/china-xiamen-bridge-does-not-reach-kinmen/'
+      },
+      {
+        id: 3, category: 'factcheck', type: 'tf', tag: '兩岸法規查核',
+        question: '依現行規定，行政院禁止「現職軍公教人員」申領持用中國居住證；但一般台灣民眾單純持有「台胞證」或中國銀行卡，並不會因此喪失台灣人民身分。',
+        answer: true,
+        explanation: '此敘述屬實！行政院秘書長於 2025 年 5 月發函各機關，考量軍公教負有效忠國家義務與反統戰原則，禁止現職軍公教申領中國居住證。而依陸委會說明，只有申領中國身分證、定居證或護照才會喪失台灣身分，一般民眾持台胞證或銀行卡並不受限。',
+        sourceName: '台灣事實查核中心（2025/06/04）',
+        sourceTitle: '行政院禁軍公教持中國居住證，台胞證、銀行卡未受限',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/taiwan-civil-servants-banned-from-china-residence-permit-not-taiwan-compatriot-card/'
+      },
+      {
+        id: 4, category: 'factcheck', type: 'tf', tag: '軍演移花接木',
+        question: '2026 年初網傳一段 15 秒實拍影片顯示，中共多架戰機直接飛越高雄高空並留下白色排煙軌跡，台灣空軍卻毫無作為。',
+        answer: false,
+        explanation: '這是移花接木假訊息！國防部未偵獲共機進入台灣領空。查核中心反搜發現，該片實為 2025 年底中共軍演在福建平潭發射火箭彈的畫面（出自中國抖音帳號），軍事專家也確認該軌跡為火箭彈排煙，地點絕非高雄。',
+        sourceName: '台灣事實查核中心（2026/01/21）',
+        sourceTitle: '謠言挪用中國軍演發射畫面，虛構共機飛越高雄',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/china-military-footage-misused-claim-jets-flew-over-kaohsiung/'
+      },
+      {
+        id: 5, category: 'factcheck', type: 'tf', tag: '軍演認知操作',
+        question: '2025 年底中共「正義使命-2025」軍演期間，航班追蹤網站 FlightRadar24 拍到編號 B-78032 的中國飛機飛入桃園機場上空，證實共軍已闖入台灣領空。',
+        answer: false,
+        explanation: '經國防部動態比對與查核中心調查，該次軍演期間並無共機飛入台灣領空；網傳航班追蹤畫面極可能受到 ADS-B 訊號偽造或操弄，並非共軍飛越桃園機場的真實紀錄。',
+        sourceName: '台灣事實查核中心（2026/01）',
+        sourceTitle: '中共軍演時共機未飛入台灣領空 網傳航班追蹤畫面可能受到操弄',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/china-jets-never-entered-taiwan-flight-tracking-manipulated/'
+      },
+      {
+        id: 6, category: 'factcheck', type: 'tf', tag: '虛構政策圖卡',
+        question: '中國國台辦發言人曾公開宣布，未來統一台灣後將立即取消台灣健保制度與軍公教年金。',
+        answer: false,
+        explanation: '經查核中心比對國台辦公開紀錄、台灣主流媒體與中國官媒，皆無此談話；兩岸學者亦證實北京未發表過此說法。該圖卡為虛構捏造，意在煽動焦慮與對立情緒。',
+        sourceName: '台灣事實查核中心',
+        sourceTitle: '網傳「國台辦宣布統一將取消台灣健保」為虛構捏造',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/factcheck-china-taiwan-unification-healthcare/'
+      },
+      {
+        id: 7, category: 'factcheck', type: 'tf', tag: '舊片統戰宣傳',
+        question: '中東戰火期間網傳一段 38 秒影像，記錄中國從伊朗緊急撤離 3,125 人並特別解救台灣受困百姓，是最新現場救援畫面。',
+        answer: false,
+        explanation: '查核中心以圖反搜證實，網傳 38 秒影片其實是挪用過往舊影像，藉中東衝突搭配感性文字宣傳「中國解救台灣民眾」，屬於典型的舊片移花接木誤導訊息。',
+        sourceName: '台灣事實查核中心（2026/03/23）',
+        sourceTitle: '網路謠言挪用舊影像宣傳中國解救台灣受困伊朗民眾',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/old-footage-misused-china-evacuating-taiwanese-iran-claims/'
+      },
+      {
+        id: 8, category: 'factcheck', type: 'tf', tag: 'AI 虛擬主播假新聞',
+        question: '社群熱傳一段電視新聞影片，畫面中主播播報「中國與日本代表在聯合國大會現場為台灣地位激烈交鋒」，這段國際新聞確有其事。',
+        answer: false,
+        explanation: '經比對台灣、日本、中國官方網站與聯合國會議紀錄，根本未曾發生網傳交鋒事件；該片實為以 AI 虛擬主播生成口播與剪輯的虛構假新聞。',
+        sourceName: '台灣事實查核中心（2025/05/27）',
+        sourceTitle: '中日聯合國代表為台灣交鋒是AI虛構影片',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/china-japan-un-debate-ai-hoax/'
+      },
+      {
+        id: 9, category: 'factcheck', type: 'tf', tag: '選務法規與翻譯謠言',
+        question: '在台灣公職選舉中，若選票上遭記載文字或劃寫符號，依中選會規定確實會被認定為「無效票」；但選前熱傳「小心工作人員在選票上寫字」其實是翻譯自美國期中選舉的謠言。',
+        answer: true,
+        explanation: '此敘述完全正確！中選會圖例確規定選票寫字劃記即為無效票；但 2026 九合一選前熱傳貼文中出現「投票經理」、「投票機」等非台灣用語，經查核確認是將美國期中選舉謠言英翻中挪用，意圖打擊台灣選務信任度。',
+        sourceName: '台灣事實查核中心（2026/11/25）',
+        sourceTitle: '網傳「確保選務人員沒有在選票上寫字」是美國期中選舉謠言',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/us-midterm-election-ballot-marking-rumor/'
+      },
+      {
+        id: 10, category: 'factcheck', type: 'tf', tag: '軍演虛構影像',
+        question: '2025 年底共軍環台軍演結束後，美軍官方立即釋出航艦與戰機震撼影像，宣布反制並協防台灣。',
+        answer: false,
+        explanation: '事實查核不分立場！經查證，美軍並未在「正義使命-2025」軍演後發布所謂協防台灣的反制影像，網傳航艦與戰機片段屬於虛構或挪用其他演訓畫面。',
+        sourceName: '台灣事實查核中心（2026/01/05）',
+        sourceTitle: '共軍演習美軍未公布協防台灣影像，網傳航艦及戰機影片為虛構',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/us-military-defend-taiwan-viral-videos-fake-footage/'
+      },
+      {
+        id: 11, category: 'factcheck', type: 'tf', tag: '財經謠言澄清',
+        question: '網路曾流傳「台積電撤離中國、南京浦口廠停產關閉」的消息，但經事實查核中心查證，台積電上海與南京晶圓廠皆維持正常營運，撤離傳言屬假訊息。',
+        answer: true,
+        explanation: '此敘述屬實！台灣事實查核中心檢視台積電官方資訊與相關紀錄後確認，台積電並未撤離中國，上海與南京廠皆正常運作。讀題時需注意題幹本身是在陳述查核後的真實情況！',
+        sourceName: '台灣事實查核中心（2025/05/13）',
+        sourceTitle: '網傳台積電撤離中國是假訊息',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/tsmc-china-exit-fake-news/'
+      },
+      {
+        id: 12, category: 'factcheck', type: 'tf', tag: '影像溯源查核',
+        question: '網傳一段展示機械狗與無人機的演訓影片被稱作「台灣漢光演習」，但經查證該畫面其實出自中國官媒央視報導解放軍陸軍第 76 集團軍的演習。',
+        answer: true,
+        explanation: '此敘述屬實！查核中心比對畫面細節（包含節目 5 分 57 秒處畫面），證實該段影片實為央視報導中共解放軍陸軍第 76 集團軍演習畫面，卻被網路張冠李戴錯稱為台灣漢光演習。',
+        sourceName: '台灣事實查核中心（2025/07/16）',
+        sourceTitle: '解放軍演習畫面被錯稱為漢光演習',
+        sourceUrl: 'https://tfc-taiwan.org.tw/fact-check-reports/pla-drill-footage-misrepresented-as-hankuang-exercise/'
+      },
+
+      // === 類別 B：trend（近期新流行支語，2024–2026，14 題） ===
+      {
+        id: 13, category: 'trend', type: 'choice', tag: '2024–2026 新流行',
+        question: '「這部推理劇節奏超緊湊，直接『硬控』我整個週末！」其中的近期流行支語『硬控』源自中國電競與短影音圈，意思是？',
+        options: ['強迫他人控制預算', '讓人完全移不開眼、徹底著迷無法抽身', '硬體控制器當機', '刻意壓抑自己的情緒'],
+        answer: 1,
+        explanation: '『硬控』原指遊戲中的強制控制技能（暈眩、冰凍），2024–2026 經中國抖音與小紅書爆紅，引申為「被某件事深深吸引、完全動彈不得」。台灣本土常說「看到停不下來／直接黏住／超著迷」。'
+      },
+      {
+        id: 14, category: 'trend', type: 'choice', tag: '小紅書熱詞',
+        question: '「他今天穿白 T 配寬褲，整個人超有『鬆弛感』！」『鬆弛感』近期在小紅書與台灣社群頻繁出現，若改用台灣本土自然語境，最貼近哪個說法？',
+        options: ['很緊繃焦慮', '隨性自在、從容不刻意（很 chill）', '肌肉缺乏鍛鍊', '作風散漫不負責任'],
+        answer: 1,
+        explanation: '『鬆弛感』原為中國社群（微博、小紅書）對「不焦慮、從容不迫」生活態度的統稱，隨後席捲台灣時尚與生活文案。台灣原本常以「自在、隨性、不刻意、很 chill」形容。'
+      },
+      {
+        id: 15, category: 'trend', type: 'choice', tag: '職場流行支語',
+        question: '「連放三天假，怎麼一進辦公室還是去不掉身上的『班味』？」這個 2024–2025 爆紅的中國網路熱詞『班味』是指？',
+        options: ['辦公室冷氣的霉味', '上班族特有的疲憊、眼神渙散與社畜感', '同班同學之間的默契', '加班時訂外送的便當味'],
+        answer: 1,
+        explanation: '『班味』源自中國微博熱搜「一旦上過班，你的氣質就變了」，形容被職場摧殘後揮之不去的疲態。台灣原本較常用「社畜感」、「眼神死」、「滿臉厭世」。'
+      },
+      {
+        id: 16, category: 'trend', type: 'choice', tag: '抖音迷因詞',
+        question: '「他就這樣『水靈靈地』把整份簡報刪掉了！」近年在抖音與 Threads 爆紅的副詞用法『水靈靈地』屬於什麼語源？',
+        options: ['台灣南部台語直譯詞', '中國網路二創爆紅的流行梗，用以輕描淡寫形容尷尬或突發的事', '香港粵語形容下雨淋濕', '台灣傳統古文成語'],
+        answer: 1,
+        explanation: '『水靈靈地』原形容蔬果新鮮或眼眸清澈，2024 年起經中國網路二創迷因化，被拿來魔性修飾任何突發、離譜或尷尬事件，成為典型近期新流行支語。'
+      },
+      {
+        id: 17, category: 'trend', type: 'choice', tag: '短影音口頭禪',
+        question: '「遲到十分鐘？『那咋了』！」這句近期在台灣校園與短影音常見的口頭禪『那咋了』源自哪裡？',
+        options: ['台灣客家話音譯', '中國東北方言結合抖音發瘋文學的流行支語（意指「那又怎樣」）', '日本動漫台詞翻譯', '台灣早期綜藝節目口號'],
+        answer: 1,
+        explanation: '『咋』為中國北方方言「怎麼」之意。『那咋了』在中國抖音作為「理直氣壯擺爛／無所謂」的迷因爆紅並流入台灣；台灣本土常說「那又怎樣」、「不然勒」。'
+      },
+      {
+        id: 18, category: 'trend', type: 'choice', tag: '電競流行支語',
+        question: '「這波雙排上分穩不穩？『包的』！」近期在遊戲實況與年輕族群中流行的『包的』屬於？',
+        options: ['台灣本土手搖飲暗語', '近期中國電競與抖音流行支語，意為「包在我身上／絕對沒問題」', '香港茶餐廳點餐用語', '英文 Box 的台語諧音'],
+        answer: 1,
+        explanation: '『包的』（或「包的哥們」）為 2025 年中國實況主與短影音爆紅流行語，表示「肯定行、包在我身上」。台灣原本常說「穩的」、「沒問題」、「絕對可以」。'
+      },
+      {
+        id: 19, category: 'trend', type: 'choice', tag: 'Threads 本土 vs 支語',
+        question: '在 2025–2026 的台灣社群（尤其是 Threads）中，下列哪一個詞彙是「台灣本土自創的新興流行語」，而『不是』中國流行支語？',
+        options: ['蹲一個（在貼文下等後續）', '留友看（留著給朋友看）', '電子榨菜（配飯影片）', '已購買，小孩愛吃'],
+        answer: 1,
+        explanation: '『留友看』是 2025–2026 台灣 Threads 社群爆紅的本土縮語（與『觸爛』、『要確欸』、『好解』同屬台灣年輕世代自創語）；而『蹲一個』（台灣原本說「卡／卡一個」）、『電子榨菜』（台灣說「配飯神劇／下飯片」）、『已購買，小孩愛吃』（源自淘寶與抖音反串評價梗）皆為近期中國網路流行語！'
+      },
+      {
+        id: 20, category: 'trend', type: 'choice', tag: '社交新詞',
+        question: '「我不想深交，只想找個週末一起探店的『飯搭子』。」其中的『搭子』近期十分流行，台灣原本更習慣怎麼稱呼？',
+        options: ['飯友／飯咖／旅伴', '搭檔子弟', '同梯', '麻吉室友'],
+        answer: 0,
+        explanation: '『搭子』原為吳語方言，近年透過中國小紅書與抖音流行成為「輕度功能性社交夥伴」的代名詞（飯搭子、旅遊搭子、健身搭子）。台灣本土語境原本就慣用「飯友、飯咖、酒咖、球友、旅伴」。'
+      },
+      {
+        id: 21, category: 'trend', type: 'choice', tag: '情感社群熱詞',
+        question: '「這對情侶分手原因是男方完全不提供『情緒價值』。」『情緒價值』雖已廣泛滲透台灣日常，但它其實源自？',
+        options: ['台灣衛福部心理諮商專有名詞', '中國行銷學與小紅書情感圈爆紅的流行詞彙', '台灣大學心理系翻譯教材', '日本職場書暢銷詞'],
+        answer: 1,
+        explanation: '『情緒價值』最早源自中國商管與情感自媒體（小紅書、知乎），指「透過正向互動讓對方產生好情緒的能力」。台灣日常原本常說「很會哄人／很體貼／給人安全感／懂接住對方情緒」。'
+      },
+      {
+        id: 22, category: 'trend', type: 'choice', tag: '小紅書自嘲詞',
+        question: '「他這個人『偷感很重』，連去超商結帳都像在做賊一樣！」近期小紅書爆紅的支語『偷感』，最接近台灣原本的哪種說法？',
+        options: ['手腳不乾淨愛偷東西', '做事小心翼翼、怕被注視、低調害羞（社恐拘謹）', '偷偷加班搶功勞', '攝影師擅長抓拍'],
+        answer: 1,
+        explanation: '『偷感』是 2024–2025 中國小紅書與微博流行的幽默自嘲詞，並非指真的行竊，而是形容「不自信、怕成為焦點、動作鬼祟害羞」的狀態。台灣原本會說「很拘謹」、「怕被看」、「躲躲藏藏」。'
+      },
+      {
+        id: 23, category: 'trend', type: 'choice', tag: '遊戲評論梗',
+        question: '「別人在酸他，結果他直接『貼臉開大』當場把對話截圖投影出來！」『貼臉開大』這個近期流行支語的意思是？',
+        options: ['開美顏濾鏡把臉放大', '當著當事人的面直接放大招吐槽或正面硬剛（當面洗臉）', '講話靠得太近噴口水', '在演唱會前排大聲尖叫'],
+        answer: 1,
+        explanation: '『貼臉開大』源自中國遊戲實況與抖音評論區（貼近敵人臉部施放大絕招），引申為「當面揭短、直接開嗆」。台灣本土習慣說「當面洗臉」、「直接開嗆」或「正面對決」。'
+      },
+      {
+        id: 24, category: 'trend', type: 'choice', tag: '實況圈熱詞',
+        question: '「剛才看這場比賽，主播氣到直接『紅溫』！」這個 2024–2026 在遊戲圈與社群竄紅的支語『紅溫』是指？',
+        options: ['發燒量到紅燈體溫', '氣到臉紅脖子粗、情緒瞬間爆炸（破防暴怒）', '電腦 CPU 散熱異常', '酒喝太多滿臉通紅'],
+        answer: 1,
+        explanation: '『紅溫』原指遊戲角色過熱計量表變紅（如《英雄聯盟》藍寶），後在中國直播圈演變成「被氣到臉紅暴怒」的代名詞。台灣原本常說「爆氣」、「氣噗噗」、「中風（誇飾用法）」。'
+      },
+      {
+        id: 25, category: 'trend', type: 'spot', tag: '近期新流行找碴',
+        question: '【近期新流行支語找碴】請點擊下方句子中「源自中國網路的近期新流行支語」：',
+        tokens: ['我下班回家只想開一集', '電子榨菜', '配鹹酥雞，結果這集太好看，直接讓我忘記加班的疲憊！'],
+        targetIndex: 1,
+        explanation: '『電子榨菜』是中國影音圈爆紅詞，比喻像配稀飯的榨菜一樣不可或缺的下飯影片；台灣本土習慣稱為「配飯神劇」、「配飯影片」或「下飯綜藝」。'
+      },
+      {
+        id: 26, category: 'trend', type: 'spot', tag: '淘寶／抖音梗找碴',
+        question: '【近期新流行支語找碴】請點擊下方留言中「出自淘寶／抖音的中國網路梗」：',
+        tokens: ['這篇科普寫得超詳細，先', '留友看', '！留言區竟然還有人刷', '已購買，小孩愛吃', '，真的超荒謬。'],
+        targetIndex: 3,
+        explanation: '『留友看』是台灣 Threads 本土新創流行語；而『已購買，小孩愛吃』源自中國淘寶買家評價與抖音反串洗版梗，常被刻意貼在毫不相干的貼文下製造荒謬感。'
+      },
+
+      // === 類別 C：daily（日常與科技支語，8 題） ===
+      {
+        id: 27, category: 'daily', type: 'choice', tag: '職場日常',
+        question: '同事傳來訊息：「這個『項目』的『視頻』我已經上傳到雲端了。」其中兩個詞彙在台灣最道地的說法是？',
+        options: ['專案／影片', '題目／音檔', '品項／頻道', '計畫／圖片'],
+        answer: 0,
+        explanation: '中國用語稱『項目』、『視頻』，台灣標準用語為「專案」、「影片」。'
+      },
+      {
+        id: 28, category: 'daily', type: 'choice', tag: '軟體介面',
+        question: '軟體設定中看到「點擊『激活』以恢復『默認』設置」，換成台灣慣用科技用語應為？',
+        options: ['啟動／沈默', '啟用／預設', '激發／原始', '開啟／無聲'],
+        answer: 1,
+        explanation: '中國科技介面常用『激活』（Activate）與『默認』（Default），台灣科技與系統介面標準譯名為「啟用」與「預設」。'
+      },
+      {
+        id: 29, category: 'daily', type: 'choice', tag: '3C 硬體',
+        question: '買筆電時看到廣告寫「16G 『內存』＋1TB 『硬盤』，附贈高速『U盤』」，台灣 3C 賣場的標準講法是？',
+        options: ['記憶體／硬碟／隨身碟', '儲存空間／光碟／讀卡機', '主機板／磁碟／轉接頭', '快取／晶片／行動電源'],
+        answer: 0,
+        explanation: '內存＝記憶體（RAM）、硬盤＝硬碟、U盤＝隨身碟。'
+      },
+      {
+        id: 30, category: 'daily', type: 'choice', tag: '語境差異',
+        question: '「這批產品的『質量』很有『水平』！」在台灣標準國語與日常語境中，這兩個詞的精準說法是？',
+        options: ['重量／平穩', '品質／水準', '質感／程度', '數量／能力'],
+        answer: 1,
+        explanation: '台灣物理學中的「質量」專指物質的量（Mass），評價商品好壞使用「品質」；評價程度高低使用「水準」（而非『水平』）。'
+      },
+      {
+        id: 31, category: 'daily', type: 'choice', tag: '社群日常',
+        question: '「快訊被這件事『刷屏』了，群組都是相關『信息』！」對應台灣本土社群與日常用語為？',
+        options: ['洗版／資訊', '滑屏／信件', '清屏／簡訊', '截圖／消息'],
+        answer: 0,
+        explanation: '中國稱『刷屏』、『信息』，台灣習慣講「洗版」、「資訊／訊息」。'
+      },
+      {
+        id: 32, category: 'daily', type: 'spot', tag: '日常支語找碴',
+        question: '【日常支語找碴】請點擊下方句子中屬於「中國用語」的詞彙：',
+        tokens: ['我剛才把檔案存進', '隨身碟', '，可是這台電腦沒裝解壓縮', '軟件', '，沒辦法打開。'],
+        targetIndex: 3,
+        explanation: '『隨身碟』是標準台灣用語，而『軟件』是中國用語，台灣稱為「軟體」。'
+      },
+      {
+        id: 33, category: 'daily', type: 'spot', tag: '生活用語找碴',
+        question: '【日常支語找碴】請點擊下方句子中屬於「中國用語」的詞彙：',
+        tokens: ['這家咖啡廳就在我們', '小區', '巷口，週末經常客滿，記得先打電話', '訂位', '。'],
+        targetIndex: 1,
+        explanation: '『小區』是中國對住宅社區的稱呼，台灣習慣稱「社區」或「大樓社區」；『訂位』則是台灣標準說法（中國多稱「預訂／訂座」）。'
+      },
+      {
+        id: 34, category: 'daily', type: 'choice', tag: '消費用語',
+        question: '網購時常看到「買一送一，這波性價比超高，直接『下單』不『踩雷』！」下列哪一個詞最明顯是中國商務用語而非台灣本土原生詞？',
+        options: ['性價比（台灣多說 CP 值）', '踩雷', '買一送一', '超划算'],
+        answer: 0,
+        explanation: '台灣消費者習慣稱「CP 值」（Cost-Performance ratio），中國電商與評測圈則普遍使用「性價比」。'
+      },
+
+      // === 類別 D：trap（同詞異義陷阱，4 題） ===
+      {
+        id: 35, category: 'trap', type: 'choice', tag: '同詞異義',
+        question: '台灣朋友說「你好『窩心』喔！」，但在中國北方語境中，『窩心』原本的意思反而是？',
+        options: ['非常感動溫暖', '委屈、憋屈、心裡不痛快', '心臟不舒服', '很會照顧小孩'],
+        answer: 1,
+        explanation: '經典兩岸同詞異義！台灣『窩心』是「貼心、溫暖感動」的褒義詞；在中國北方方言中『窩心』原指「受委屈、憋氣、心裡悶」。'
+      },
+      {
+        id: 36, category: 'trap', type: 'choice', tag: '同詞異義',
+        question: '在中國餐廳點了一盤「酸辣『土豆』絲」，端上來的食材其實是台灣人說的？',
+        options: ['花生', '馬鈴薯', '地瓜', '芋頭'],
+        answer: 1,
+        explanation: '台灣稱「土豆」是指花生（源自台語 thôo-tāu）；中國則普遍將馬鈴薯稱為「土豆」。'
+      },
+      {
+        id: 37, category: 'trap', type: 'choice', tag: '同詞異義',
+        question: '在台灣日常口語中，「這個人很『機車』」與「我『檢討』一下」，若遇到兩岸用語差異，下列哪一組『同詞異義』配對正確？',
+        options: [
+          '台灣『早點』＝早餐；中國『早點』＝凌晨三點',
+          '台灣『走心』＝往心裡去／生氣難過；中國『走心』常指「很用心、投入感情」',
+          '台灣『馬上』＝立刻；中國『馬上』＝明天',
+          '台灣『老公』＝丈夫；中國『老公』＝老闆'
+        ],
+        answer: 1,
+        explanation: '『走心』在兩岸語感截然不同！台灣多指「認真生氣、往心裡去（負面居多）」；中國社群則常用「這支廣告很走心」來稱讚「很用心、觸動人心」。'
+      },
+      {
+        id: 38, category: 'trap', type: 'choice', tag: '稱呼與交通',
+        question: '到中國旅遊時，計程車司機對你說「謝謝，『師傅』慢走」，或看到招牌寫『打的』，台灣本土對應說法是？',
+        options: ['司機大哥／搭計程車（叫小黃）', '老師傅／打電動', '廚師／打折', '工頭／打招呼'],
+        answer: 0,
+        explanation: '中國對各行各業技術人員與司機普遍尊稱「師傅」，搭計程車叫「打的（打車）」；台灣則稱「司機大哥／運將」與「搭計程車」。'
+      },
+
+      // === 類別 E：origin（防誤殺溯源，6 題） ===
+      {
+        id: 39, category: 'origin', type: 'choice', tag: '防誤殺溯源',
+        question: '網路上常有人獵巫式地指控某些詞是支語。下列哪一個詞其實「不是」中國支語，而是源自台灣或日文／港語早就慣用的詞彙？',
+        options: ['小確幸', '靠譜', '牛逼', '顯眼包'],
+        answer: 0,
+        explanation: '『小確幸』源自日本作家村上春樹散文（林少華／賴明珠譯介後在台灣文青圈大紅），並非中國支語！而『靠譜』、『牛逼』、『顯眼包』皆為標準中國用語。'
+      },
+      {
+        id: 40, category: 'origin', type: 'choice', tag: '港語防誤殺',
+        question: '有人看到『買單』就大喊支語警察！請問『買單／埋單』的真實語源其實是？',
+        options: [
+          '2020 年抖音才發明的新詞',
+          '源自廣東粵語『埋單』，早年透過港劇港片傳入台灣，並非近期中共統戰支語',
+          '日治時期台灣總督府公文用語',
+          '英文 My Done 音譯'
+        ],
+        answer: 1,
+        explanation: '辨識支語需要語源素養，避免誤殺！『埋單／買單』出自粵語，隨 1980-90 年代香港影視進入台灣日常，台灣人早已普遍與「結帳」混用。'
+      },
+      {
+        id: 41, category: 'origin', type: 'choice', tag: '台灣原生詞',
+        question: '下列哪一組詞彙「全部都是台灣教育部國語辭典早已收錄的傳統詞彙或本土詞」，不應被誤判為支語？',
+        options: ['早上好／晚上好', '奇葩／接地氣／閨蜜', '傻眼／龜毛／瞎掰', '立馬／顏值／學霸'],
+        answer: 2,
+        explanation: '『傻眼』、『龜毛』（源自台語）、『瞎掰』都是道地台灣本土長期使用的詞彙！而『早上好』、『顏值』、『學霸』、『立馬』、『接地氣』則確實是受中國影視與網路影響才在台灣普及的用語。'
+      },
+      {
+        id: 42, category: 'origin', type: 'choice', tag: '台語反輸出',
+        question: '有網友爭論「『吐槽』是不是支語？」，正確的語言學溯源是？',
+        options: [
+          '『吐槽』源自台語『吐臭（thòo-tshàu）』，台灣先流行後反輸出到中國，並非支語',
+          '源自中國北京相聲，2015 年才傳到台灣',
+          '源自小紅書美妝圈',
+          '源自中國電競用語'
+        ],
+        answer: 0,
+        explanation: '這是最容易被誤殺的台灣原生詞之一！『吐槽』源自台語「吐臭（掀底、挖苦）」，最早在台灣綜藝節目（如《康熙來了》）與 BBS 流行，後來才反輸出到中國網路並成為對岸高頻詞。'
+      },
+      {
+        id: 43, category: 'origin', type: 'choice', tag: 'Threads 本土新詞',
+        question: '同樣常被誤殺的還有『打氣』與『加油』，以及近年台灣年輕人常講的『好解』、『要確欸』。請問『好解』的意思與來源是？',
+        options: [
+          '源自中國抖音，意指「好解決」',
+          '台灣本土近期流行語，源自「解嗨／解掉」，指瞬間冷掉、掃興反感',
+          '香港粵語，指解渴',
+          '中國淘寶客服簡稱'
+        ],
+        answer: 1,
+        explanation: '『好解／很解』是道地台灣本土年輕世代流行語（由「解嗨」縮寫而來），千萬別誤殺成支語！'
+      },
+      {
+        id: 44, category: 'origin', type: 'choice', tag: '詞源辨識',
+        question: '『閨蜜』一詞近年常被拿來討論，它的詞源最接近以下何者？',
+        options: [
+          '台語古早詞彙',
+          '源自中國網路與影視流行語（閨中密友的縮寫），台灣過去原本常稱「姊妹淘／手帕交／好姊妹」',
+          '日本漢字直接借用',
+          '英文 Girlfriend 音譯'
+        ],
+        answer: 1,
+        explanation: '『閨蜜』雖字面優雅、由「閨中密友」縮寫而成，但確實是在 2010 年代由中國網路與影視普及至台灣；台灣過往更常說「姊妹淘」、「好姊妹」、「死黨」。'
+      }
+    ];
+
+    /* ==========================================================================
+       3. 檔案圖鑑庫詞條（整合題庫詞彙 + 額外補充 2024–2026 新流行支語）
+       ========================================================================== */
+    const GLOSSARY_TERMS = [
+      // 近期新流行支語（含補充詞條）
+      { cat: 'trend', term: '硬控', tw: '看到停不下來／超著迷', note: '源自中國電競控制技能，引申為被某事物深深吸引無法抽身。' },
+      { cat: 'trend', term: '鬆弛感', tw: '隨性自在／很 chill', note: '小紅書與微博流行詞，形容不焦慮、從容不迫的生活態度。' },
+      { cat: 'trend', term: '班味', tw: '社畜感／眼神死', note: '形容上班族揮之不去的疲憊與被職場摧殘的氣質。' },
+      { cat: 'trend', term: '水靈靈地', tw: '就這樣莫名其妙地', note: '中國網路二創迷因副詞，用以輕描淡寫形容突發或尷尬事件。' },
+      { cat: 'trend', term: '那咋了', tw: '那又怎樣／不然勒', note: '中國東北方言結合抖音發瘋文學的理直氣壯擺爛口頭禪。' },
+      { cat: 'trend', term: '包的', tw: '穩的／包在我身上', note: '2025 中國電競與短影音流行語，表示肯定沒問題。' },
+      { cat: 'trend', term: '飯搭子 / 旅遊搭子', tw: '飯友／飯咖／旅伴', note: '原為吳語方言，近年經小紅書流行成為輕度功能性社交夥伴代稱。' },
+      { cat: 'trend', term: '情緒價值', tw: '很體貼／懂接住情緒', note: '源自中國商管與情感自媒體，指帶來正向情緒互動的能力。' },
+      { cat: 'trend', term: '偷感', tw: '很拘謹／怕被注視', note: '小紅書幽默自嘲詞，形容不自信、怕成焦點、動作低調害羞。' },
+      { cat: 'trend', term: '貼臉開大', tw: '當面洗臉／直接開嗆', note: '源自遊戲貼近放大絕，引申為當著當事人的面正面吐槽。' },
+      { cat: 'trend', term: '紅溫', tw: '爆氣／氣噗噗', note: '原指遊戲角色過熱計量表變紅，後指氣到臉紅暴怒。' },
+      { cat: 'trend', term: '電子榨菜', tw: '配飯神劇／下飯片', note: '中國影音圈爆紅詞，比喻吃飯時必配的短影音或綜藝。' },
+      { cat: 'trend', term: '已購買，小孩愛吃', tw: '（淘寶／抖音反串洗版梗）', note: '源自中國電商買家評價，常被刻意刷在不相干貼文下製造荒謬感。' },
+      { cat: 'trend', term: '蹲一個', tw: '卡／卡一個', note: '中國社群留言等後續的說法，台灣論壇原本慣用「卡」。' },
+      { cat: 'trend', term: '沒苦硬吃', tw: '自找苦吃／沒事找罪受', note: '【補充新詞】2024–2026 中國社群熱詞，吐槽明明有輕鬆方式卻偏要吃苦。' },
+      { cat: 'trend', term: '抽象 / 搞抽象', tw: '超荒謬／很無厘頭', note: '【補充新詞】源自中國直播圈「抽象文化」，形容言行荒誕、不按牌理出牌。' },
+      { cat: 'trend', term: '破防', tw: '心態炸裂／玻璃心碎', note: '【補充新詞】原指遊戲破除防禦，後指心理防線被擊潰、情緒失控。' },
+      { cat: 'trend', term: '顯眼包', tw: '活寶／愛現鬼／超搶戲', note: '【補充新詞】形容在人群中特別突出、愛搞笑或引人注目的人。' },
+      { cat: 'trend', term: '含金量', tw: '真實價值／實力程度', note: '【補充新詞】常以「這句話的含金量還在上升」形容事後驗證極具遠見。' },
+      { cat: 'trend', term: '脆皮大學生', tw: '體質很虛／容易受傷的大學生', note: '【補充新詞】中國校園熱詞，自嘲年輕人卻動不動扭傷、生病。' },
+      { cat: 'trend', term: '淡淡綜合症', tw: '佛系／無欲無求', note: '【補充新詞】形容對生活一切事物保持平淡、情緒波動極低的狀態。' },
+      { cat: 'trend', term: '牛馬', tw: '社畜／打工人', note: '【補充新詞】中國職場自嘲用語，比喻如牛馬般辛苦勞作的基層員工。' },
+
+      // 日常支語
+      { cat: 'daily', term: '項目 / 視頻', tw: '專案 / 影片', note: '職場與影音領域最常見的兩岸詞彙差異。' },
+      { cat: 'daily', term: '激活 / 默認', tw: '啟用 / 預設', note: '軟體系統與科技介面標準譯名差異。' },
+      { cat: 'daily', term: '內存 / 硬盤 / U盤', tw: '記憶體 / 硬碟 / 隨身碟', note: '3C 電腦硬體配件標準用語。' },
+      { cat: 'daily', term: '質量 / 水平', tw: '品質 / 水準', note: '台灣物理學「質量」指 Mass，評價好壞慣用「品質」。' },
+      { cat: 'daily', term: '刷屏 / 信息', tw: '洗版 / 資訊・訊息', note: '社群媒體與通訊軟體日常詞彙。' },
+      { cat: 'daily', term: '軟件 / 小區 / 性價比', tw: '軟體 / 社區 / CP 值', note: '數位、居住與消費領域的高頻對照詞。' },
+
+      // 同詞異義
+      { cat: 'trap', term: '窩心', tw: '台灣＝貼心溫暖｜中國北方＝委屈憋屈', note: '兩岸情感色彩幾乎完全相反的經典陷阱詞。' },
+      { cat: 'trap', term: '土豆', tw: '台灣＝花生｜中國＝馬鈴薯', note: '台灣源自台語 thôo-tāu，點菜時最容易誤會。' },
+      { cat: 'trap', term: '走心', tw: '台灣＝往心裡去生氣｜中國＝很用心', note: '台灣多偏負面，中國常指廣告或作品很用心動人。' },
+      { cat: 'trap', term: '師傅 / 打的', tw: '司機大哥 / 搭計程車', note: '中國對技術人員與司機的尊稱及搭車用語。' },
+
+      // 防誤殺溯源
+      { cat: 'origin', term: '留友看 / 好解 / 要確欸', tw: '台灣 Threads 本土新詞', note: '2025–2026 台灣年輕世代自創流行語，切勿誤殺！' },
+      { cat: 'origin', term: '吐槽', tw: '源自台語「吐臭」', note: '台灣綜藝與 BBS 先流行後反輸出到中國，並非支語。' },
+      { cat: 'origin', term: '小確幸', tw: '源自日本村上春樹散文', note: '經譯介在台灣文青圈大紅，並非中國支語。' },
+      { cat: 'origin', term: '買單（埋單）', tw: '源自香港粵語', note: '早年隨港片港劇融入台灣日常，並非近期統戰支語。' },
+      { cat: 'origin', term: '傻眼 / 龜毛 / 瞎掰', tw: '台灣本土既有詞彙', note: '皆為台灣長期慣用或台語衍生詞，不應誤判。' }
+    ];
+
+    /* ==========================================================================
+       4. 遊戲狀態管理與抽題邏輯
+       ========================================================================== */
+    let currentMode = 'comprehensive';
+    let quizQueue = [];
+    let currentIndex = 0;
+    let score = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let answered = false;
+    let selectedSpotIdx = null;
+    let userRecords = [];
+
+    const MODE_NAMES = {
+      comprehensive: '綜合特務測驗（16題）',
+      trend: '近期新流行支語專攻（14題）',
+      factcheck: '事實查核：真假大判官（12題）',
+      daily_origin: '日常用語與防誤殺（12題）'
+    };
+
+    const CAT_META = {
+      factcheck: { label: '事實查核判官', badgeClass: 'badge-red' },
+      trend: { label: '近期新流行支語', badgeClass: 'badge-purple' },
+      daily: { label: '日常科技支語', badgeClass: 'badge-green' },
+      trap: { label: '同詞異義陷阱', badgeClass: 'badge-amber' },
+      origin: { label: '防誤殺溯源', badgeClass: 'badge-amber' }
+    };
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${viewName}`).classList.add('active');
+      document.getElementById('nav-home').classList.toggle('active', viewName === 'home');
+      document.getElementById('nav-glossary').classList.toggle('active', viewName === 'glossary');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      playSound('click');
+    }
+
+    function buildQuizQueue(mode) {
+      const fcPool = shuffle(QUESTIONS.filter(q => q.category === 'factcheck'));
+      const trendPool = shuffle(QUESTIONS.filter(q => q.category === 'trend'));
+      const dailyPool = shuffle(QUESTIONS.filter(q => q.category === 'daily'));
+      const trapPool = shuffle(QUESTIONS.filter(q => q.category === 'trap'));
+      const originPool = shuffle(QUESTIONS.filter(q => q.category === 'origin'));
+
+      if (mode === 'comprehensive') {
+        // 16 題：新流行 5 + 事實查核 5 + 日常與同詞異義 4 + 防誤殺 2
+        const dailyAndTrap = shuffle([...dailyPool.slice(0, 2), ...trapPool.slice(0, 2)]);
+        return shuffle([
+          ...trendPool.slice(0, 5),
+          ...fcPool.slice(0, 5),
+          ...dailyAndTrap,
+          ...originPool.slice(0, 2)
+        ]);
+      } else if (mode === 'trend') {
+        return trendPool; // 全部 14 題
+      } else if (mode === 'factcheck') {
+        return fcPool; // 全部 12 題
+      } else {
+        // 日常用語與防誤殺 12 題：日常 5 + 同詞異義 3 + 防誤殺 4
+        return shuffle([
+          ...dailyPool.slice(0, 5),
+          ...trapPool.slice(0, 3),
+          ...originPool.slice(0, 4)
+        ]);
+      }
+    }
+
+    function startQuiz(mode) {
+      currentMode = mode;
+      quizQueue = buildQuizQueue(mode);
+      currentIndex = 0;
+      score = 0;
+      combo = 0;
+      maxCombo = 0;
+      userRecords = [];
+
+      document.getElementById('stat-mode').textContent = MODE_NAMES[mode];
+      switchView('quiz');
+      renderQuestion();
+    }
+
+    function restartCurrentMode() {
+      startQuiz(currentMode);
+    }
+
+    function updateStatsUI() {
+      document.getElementById('stat-score').textContent = `得分：${score}`;
+      document.getElementById('stat-combo').textContent = `🔥 連擊 ${combo}`;
+      const pct = quizQueue.length ? (currentIndex / quizQueue.length) * 100 : 0;
+      document.getElementById('progress-fill').style.width = `${pct}%`;
+    }
+
+    /* ==========================================================================
+       5. 題目渲染與三種題型作答邏輯
+       ========================================================================== */
+    function renderQuestion() {
+      answered = false;
+      selectedSpotIdx = null;
+      const q = quizQueue[currentIndex];
+      const meta = CAT_META[q.category];
+
+      document.getElementById('q-num').textContent = `第 ${currentIndex + 1} / ${quizQueue.length} 題`;
+      const catBadge = document.getElementById('q-cat-badge');
+      catBadge.textContent = meta.label;
+      catBadge.className = `badge ${meta.badgeClass}`;
+
+      const tagBadge = document.getElementById('q-tag-badge');
+      if (q.tag) {
+        tagBadge.textContent = q.tag;
+        tagBadge.style.display = 'inline-flex';
+      } else {
+        tagBadge.style.display = 'none';
+      }
+
+      // 重置印章、解密卡、按鈕
+      document.getElementById('stamp-el').className = 'stamp';
+      document.getElementById('feedback-card').className = 'feedback-card';
+      document.getElementById('source-card').style.display = 'none';
+      document.getElementById('next-btn').style.display = 'none';
+
+      // 切換三種題型容器
+      document.getElementById('tf-container').style.display = q.type === 'tf' ? 'block' : 'none';
+      document.getElementById('choice-container').style.display = q.type === 'choice' ? 'block' : 'none';
+      document.getElementById('spot-container').style.display = q.type === 'spot' ? 'block' : 'none';
+
+      if (q.type === 'tf') {
+        document.getElementById('tf-evidence-tag').textContent = q.tag || '查核證物';
+        document.getElementById('tf-quote').textContent = `「${q.question}」`;
+        const btnT = document.getElementById('btn-tf-true');
+        const btnF = document.getElementById('btn-tf-false');
+        btnT.disabled = false;
+        btnF.disabled = false;
+        btnT.className = 'tf-btn btn-true';
+        btnF.className = 'tf-btn btn-false';
+        document.getElementById('kbd-hint').textContent = '快捷鍵：1 / T 選真實 ｜ 2 / F 選假訊息 ｜ Enter 下一題';
+      } else if (q.type === 'choice') {
+        document.getElementById('choice-q-text').textContent = q.question;
+        const list = document.getElementById('options-list');
+        list.innerHTML = '';
+        const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
+        q._shuffled = shuffle(indexed);
+
+        q._shuffled.forEach((opt, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'option-btn';
+          btn.innerHTML = `<span class="option-key">${i + 1}</span><span>${opt.text}</span>`;
+          btn.onclick = () => handleChoiceAnswer(i);
+          list.appendChild(btn);
+        });
+        document.getElementById('kbd-hint').textContent = '快捷鍵：1-4 選答案 ｜ Enter 下一題';
+      } else if (q.type === 'spot') {
+        document.getElementById('spot-q-text').textContent = q.question;
+        const box = document.getElementById('spot-box');
+        box.innerHTML = '';
+        document.getElementById('spot-submit-btn').style.display = 'inline-flex';
+        q.tokens.forEach((tok, idx) => {
+          const span = document.createElement('span');
+          span.className = 'spot-token';
+          span.textContent = tok;
+          span.onclick = () => selectSpotToken(idx);
+          box.appendChild(span);
+        });
+        document.getElementById('kbd-hint').textContent = '點擊句子中的詞彙後按 Enter 或提交鑑識';
+      }
+
+      updateStatsUI();
+    }
+
+    function handleTfAnswer(userPick) {
+      if (answered) return;
+      answered = true;
+      const q = quizQueue[currentIndex];
+      const isCorrect = userPick === q.answer;
+      const btnT = document.getElementById('btn-tf-true');
+      const btnF = document.getElementById('btn-tf-false');
+      btnT.disabled = true;
+      btnF.disabled = true;
+
+      if (q.answer === true) {
+        btnT.classList.add('selected-correct');
+        if (!isCorrect) btnF.classList.add('selected-wrong');
+      } else {
+        btnF.classList.add('selected-correct');
+        if (!isCorrect) btnT.classList.add('selected-wrong');
+      }
+
+      const correctLabel = q.answer ? '✅ 真實／查核屬實' : '❌ 假訊息／錯誤誤導';
+      finalizeAnswer(q, isCorrect, correctLabel);
+    }
+
+    function handleChoiceAnswer(selectedIdx) {
+      if (answered) return;
+      answered = true;
+      const q = quizQueue[currentIndex];
+      const isCorrect = q._shuffled[selectedIdx].isCorrect;
+      const buttons = document.querySelectorAll('#options-list .option-btn');
+
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (q._shuffled[i].isCorrect) {
+          btn.classList.add('correct');
+        } else if (i === selectedIdx && !isCorrect) {
+          btn.classList.add('wrong');
+        }
+      });
+
+      const correctText = q._shuffled.find(o => o.isCorrect).text;
+      finalizeAnswer(q, isCorrect, correctText);
+    }
+
+    function selectSpotToken(idx) {
+      if (answered) return;
+      playSound('click');
+      selectedSpotIdx = idx;
+      document.querySelectorAll('#spot-box .spot-token').forEach((el, i) => {
+        el.classList.toggle('selected', i === idx);
+      });
+    }
+
+    function submitSpotAnswer() {
+      if (answered) return;
+      if (selectedSpotIdx === null) {
+        showToast('請先點擊句子中的一個詞彙片段！');
+        return;
+      }
+      answered = true;
+      const q = quizQueue[currentIndex];
+      const isCorrect = selectedSpotIdx === q.targetIndex;
+      document.getElementById('spot-submit-btn').style.display = 'none';
+
+      document.querySelectorAll('#spot-box .spot-token').forEach((el, i) => {
+        el.classList.add('locked');
+        el.classList.remove('selected');
+        if (i === q.targetIndex) {
+          el.classList.add('is-correct');
+        } else if (i === selectedSpotIdx && !isCorrect) {
+          el.classList.add('is-wrong');
+        }
+      });
+
+      finalizeAnswer(q, isCorrect, `「${q.tokens[q.targetIndex]}」`);
+    }
+
+    function finalizeAnswer(q, isCorrect, correctAnswerText) {
+      let gained = 0;
+      if (isCorrect) {
+        combo++;
+        if (combo > maxCombo) maxCombo = combo;
+        gained = 100 + Math.min(combo - 1, 5) * 10;
+        score += gained;
+        playSound('stamp');
+        setTimeout(() => playSound('correct'), 80);
+      } else {
+        combo = 0;
+        playSound('stamp');
+        setTimeout(() => playSound('wrong'), 80);
+      }
+
+      userRecords.push({ question: q, isCorrect, correctAnswerText });
+
+      // 旋轉蓋章邏輯
+      const stampEl = document.getElementById('stamp-el');
+      if (q.type === 'tf') {
+        if (q.answer === true) {
+          stampEl.textContent = '查核屬實 VERIFIED';
+          stampEl.className = 'stamp show green';
+        } else {
+          stampEl.textContent = '假訊息 FAKE';
+          stampEl.className = 'stamp show red';
+        }
+      } else {
+        if (isCorrect) {
+          stampEl.textContent = q.category === 'trend' ? '流行語捕獲' : '精準辨識';
+          stampEl.className = 'stamp show ' + (q.category === 'trend' ? 'purple' : 'green');
+        } else {
+          stampEl.textContent = '語感警報';
+          stampEl.className = 'stamp show red';
+        }
+      }
+
+      // 顯示解密卡
+      const fbCard = document.getElementById('feedback-card');
+      fbCard.className = 'feedback-card show' + (isCorrect ? '' : ' is-wrong');
+      document.getElementById('feedback-title').innerHTML = isCorrect
+        ? `✅ 判定正確！<span style="font-size:0.85rem; color:var(--green);">+${gained} 分</span>`
+        : `❌ 判定失誤！<span style="font-size:0.85rem; color:var(--red);">正解：${correctAnswerText}</span>`;
+
+      document.getElementById('feedback-desc').textContent = q.explanation;
+
+      // 若為事實查核題，顯示官方來源卡與可點擊超連結
+      if (q.type === 'tf' && q.sourceUrl) {
+        document.getElementById('source-card').style.display = 'flex';
+        document.getElementById('source-org').textContent = `📌 官方查核來源｜${q.sourceName}`;
+        document.getElementById('source-title').textContent = q.sourceTitle;
+        document.getElementById('source-link').href = q.sourceUrl;
+      } else {
+        document.getElementById('source-card').style.display = 'none';
+      }
+
+      const nextBtn = document.getElementById('next-btn');
+      nextBtn.style.display = 'inline-flex';
+      nextBtn.textContent = currentIndex === quizQueue.length - 1 ? '查看偵查報告 →' : '下一題 →';
+
+      updateStatsUI();
+    }
+
+    function nextQuestion() {
+      playSound('click');
+      if (currentIndex < quizQueue.length - 1) {
+        currentIndex++;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showResult();
+      }
+    }
+
+    /* ==========================================================================
+       6. 結算報告、五大維度能力長條圖與錯題覆盤（含 TFC 連結）
+       ========================================================================== */
+    function showResult() {
+      document.getElementById('progress-fill').style.width = '100%';
+      const total = userRecords.length;
+      const correctCount = userRecords.filter(r => r.isCorrect).length;
+      const acc = total ? Math.round((correctCount / total) * 100) : 0;
+
+      document.getElementById('report-mode-title').textContent = `${MODE_NAMES[currentMode]} 結算`;
+      document.getElementById('res-score').textContent = score;
+      document.getElementById('res-acc').textContent = `${acc}%`;
+      document.getElementById('res-combo').textContent = maxCombo;
+
+      let rank = '';
+      let comment = '';
+      if (acc >= 90) {
+        rank = '🏆 國寶級台味大判官';
+        comment = '你的語感與媒體識讀能力已達頂尖水準！無論是 2026 最新流行支語或真假難辨的統戰假訊息，全都逃不過你的法眼。';
+      } else if (acc >= 75) {
+        rank = '🔎 資深事實查核特派員';
+        comment = '表現相當亮眼！你對台灣本土用語與假訊息有極高敏銳度，稍微覆盤錯題即可封神。';
+      } else if (acc >= 50) {
+        rank = '👀 敏銳網路觀察家';
+        comment = '已具備基礎辨識力，建議多逛逛「檔案圖鑑庫」補強近期新流行支語與 TFC 真假案例！';
+      } else {
+        rank = '⚠️ 演算法潛在目標';
+        comment = '小心！你很容易被短影音流行詞與移花接木假新聞牽著走，快從下方的錯題檔案開始升級數位免疫力！';
+      }
+
+      document.getElementById('report-rank').textContent = rank;
+      document.getElementById('report-comment').textContent = comment;
+
+      // 五大維度能力長條圖
+      const dims = [
+        { key: 'trend', label: '🔥 近期新流行支語辨識', color: 'var(--purple)' },
+        { key: 'factcheck', label: '⚖️ 事實查核真假判官', color: 'var(--red)' },
+        { key: 'daily', label: '🇹🇼 日常與科技用語', color: 'var(--green)' },
+        { key: 'trap', label: '⚠️ 同詞異義防陷阱', color: 'var(--amber)' },
+        { key: 'origin', label: '🛡️ 防誤殺語言溯源', color: 'var(--ink)' }
+      ];
+
+      const skillBars = document.getElementById('skill-bars');
+      skillBars.innerHTML = '';
+      dims.forEach(d => {
+        const items = userRecords.filter(r => r.question.category === d.key);
+        if (items.length === 0) return;
+        const ok = items.filter(r => r.isCorrect).length;
+        const pct = Math.round((ok / items.length) * 100);
+        skillBars.innerHTML += `
+          <div class="skill-item">
+            <div class="skill-head">
+              <span>${d.label}</span>
+              <span>${ok} / ${items.length} 題（${pct}%）</span>
+            </div>
+            <div class="skill-track">
+              <div class="skill-fill" style="width:${pct}%; background:${d.color};"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      // 錯題覆盤（事查題保留可點擊官方來源連結）
+      const wrongItems = userRecords.filter(r => !r.isCorrect);
+      const reviewList = document.getElementById('review-list');
+      if (wrongItems.length === 0) {
+        reviewList.innerHTML = `<div style="padding:1rem; background:var(--green-bg); color:var(--green); border:1.5px solid var(--green); border-radius:8px; font-weight:700; text-align:center;">🎉 完美結案！本次測驗全數答對，零錯題！</div>`;
+      } else {
+        reviewList.innerHTML = wrongItems.map((item, idx) => {
+          const q = item.question;
+          const sourceHtml = q.sourceUrl
+            ? `<div style="margin-top:0.6rem; padding-top:0.6rem; border-top:1px dashed var(--border-soft); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+                 <span style="font-size:0.82rem; font-weight:700; color:var(--amber);">📌 ${q.sourceName}：${q.sourceTitle}</span>
+                 <a class="source-link" href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer" style="padding:0.35rem 0.7rem; font-size:0.78rem;">查看 TFC 原文 ↗</a>
+               </div>`
+            : '';
+          return `
+            <details class="review-item">
+              <summary>
+                <span>${idx + 1}. [${CAT_META[q.category].label}] ${q.question.slice(0, 44)}${q.question.length > 44 ? '...' : ''}</span>
+                <span style="color:var(--green); font-size:0.82rem; flex-shrink:0;">展開解析 ▾</span>
+              </summary>
+              <div class="review-body">
+                <p style="margin-bottom:0.4rem;"><strong>正確答案：</strong><span style="color:var(--green); font-weight:700;">${item.correctAnswerText}</span></p>
+                <p>${q.explanation}</p>
+                ${sourceHtml}
+              </div>
+            </details>
+          `;
+        }).join('');
+      }
+
+      switchView('result');
+    }
+
+    function copyShareText() {
+      const total = userRecords.length;
+      const correctCount = userRecords.filter(r => r.isCorrect).length;
+      const acc = total ? Math.round((correctCount / total) * 100) : 0;
+      const rank = document.getElementById('report-rank').textContent;
+
+      const text = `【語感偵查局 v2.0・結案戰績】\n模式：${MODE_NAMES[currentMode]}\n稱號：${rank}\n戰績：答對 ${correctCount}/${total} 題（正確率 ${acc}%）｜總分 ${score}｜最高連擊 ${maxCombo}\n你能分清 2026 最新流行支語、台灣 Threads 本土新詞與 TFC 事實查核真假嗎？快來挑戰！`;
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('✅ 已複製戰績小卡，快分享到 Threads / LINE 炫耀吧！');
+      } catch (e) {
+        showToast('複製失敗，請手動選取文字');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    /* ==========================================================================
+       7. 檔案圖鑑庫（詞彙對照庫 + TFC 12 則真假檔案庫）
+       ========================================================================== */
+    let currentGlossaryFilter = 'all';
+
+    function switchGlossaryTab(tab) {
+      document.getElementById('tab-terms').classList.toggle('active', tab === 'terms');
+      document.getElementById('tab-tfc').classList.toggle('active', tab === 'tfc');
+      document.getElementById('glossary-terms-panel').style.display = tab === 'terms' ? 'block' : 'none';
+      document.getElementById('glossary-tfc-panel').style.display = tab === 'tfc' ? 'block' : 'none';
+      playSound('click');
+    }
+
+    function setGlossaryFilter(cat, btnEl) {
+      currentGlossaryFilter = cat;
+      document.querySelectorAll('#glossary-filters .filter-btn').forEach(b => b.classList.remove('active'));
+      btnEl.classList.add('active');
+      renderGlossaryTerms();
+    }
+
+    function renderGlossaryTerms() {
+      const kw = (document.getElementById('glossary-search').value || '').trim().toLowerCase();
+      const grid = document.getElementById('glossary-grid');
+
+      const filtered = GLOSSARY_TERMS.filter(item => {
+        const matchCat = currentGlossaryFilter === 'all' || item.cat === currentGlossaryFilter;
+        const matchKw = !kw ||
+          item.term.toLowerCase().includes(kw) ||
+          item.tw.toLowerCase().includes(kw) ||
+          item.note.toLowerCase().includes(kw);
+        return matchCat && matchKw;
+      });
+
+      const catBadgeMap = {
+        trend: { text: '近期新流行支語', cls: 'badge-purple' },
+        daily: { text: '日常支語', cls: 'badge-green' },
+        trap: { text: '同詞異義', cls: 'badge-amber' },
+        origin: { text: '防誤殺溯源', cls: 'badge-ink' }
+      };
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p style="color:var(--ink-muted); grid-column:1/-1; text-align:center; padding:2rem;">找不到符合「${kw}」的詞彙檔案。</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(item => {
+        const b = catBadgeMap[item.cat];
+        return `
+          <div class="term-card">
+            <span class="badge ${b.cls}">${b.text}</span>
+            <div class="term-pair">
+              <span class="term-cn">${item.term}</span>
+              <span>→</span>
+              <span class="term-tw">${item.tw}</span>
+            </div>
+            <div class="term-note">${item.note}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTfcArchive() {
+      const kw = (document.getElementById('tfc-search').value || '').trim().toLowerCase();
+      const grid = document.getElementById('tfc-grid');
+      const cases = QUESTIONS.filter(q => q.category === 'factcheck').filter(q => {
+        return !kw ||
+          q.question.toLowerCase().includes(kw) ||
+          q.explanation.toLowerCase().includes(kw) ||
+          q.sourceTitle.toLowerCase().includes(kw) ||
+          (q.tag && q.tag.toLowerCase().includes(kw));
+      });
+
+      if (cases.length === 0) {
+        grid.innerHTML = `<p style="color:var(--ink-muted); grid-column:1/-1; text-align:center; padding:2rem;">找不到符合「${kw}」的查核檔案。</p>`;
+        return;
+      }
+
+      grid.innerHTML = cases.map(c => `
+        <div class="tfc-card ${c.answer ? 'is-true' : 'is-false'}">
+          <div>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.4rem;">
+              <span class="badge ${c.answer ? 'badge-green' : 'badge-red'}">${c.answer ? '✅ 查核屬實' : '❌ 假訊息／誤導'}</span>
+              <span class="badge badge-ink">${c.tag}</span>
+            </div>
+            <h3>「${c.question}」</h3>
+            <p style="font-size:0.86rem; color:var(--ink-muted);">${c.explanation}</p>
+          </div>
+          <div style="border-top:1px dashed var(--border-soft); padding-top:0.7rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <span style="font-size:0.78rem; font-weight:700; color:var(--amber);">${c.sourceName}</span>
+            <a class="source-link" href="${c.sourceUrl}" target="_blank" rel="noopener noreferrer" style="padding:0.4rem 0.75rem; font-size:0.8rem;">查看 TFC 原文 ↗</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================================
+       8. 鍵盤快捷鍵支援（一般題 1-4、真假題 1/T 與 2/F、Enter 下一題）
+       ========================================================================== */
+    document.addEventListener('keydown', (e) => {
+      if (!document.getElementById('view-quiz').classList.contains('active')) return;
+      const q = quizQueue[currentIndex];
+      if (!q) return;
+
+      const key = e.key.toLowerCase();
+      if (!answered) {
+        if (q.type === 'tf') {
+          if (key === '1' || key === 't') handleTfAnswer(true);
+          else if (key === '2' || key === 'f') handleTfAnswer(false);
+        } else if (q.type === 'choice' && ['1', '2', '3', '4'].includes(key)) {
+          const idx = parseInt(key, 10) - 1;
+          if (idx < q.options.length) handleChoiceAnswer(idx);
+        } else if (q.type === 'spot' && e.key === 'Enter') {
+          submitSpotAnswer();
+        }
+      } else if (e.key === 'Enter') {
+        nextQuestion();
+      }
+    });
+
+    // 初始化檔案圖鑑庫
+    renderGlossaryTerms();
+    renderTfcArchive();
+  </script>
+</body>
+</html>
