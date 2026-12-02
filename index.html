@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>支語警察總署 × 語感偵查局</title>
+  <title>支語警察總署 × 語感偵查局 v7.0</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Noto Serif TC, Noto Sans TC, JetBrains Mono -->
@@ -45,12 +45,14 @@
   </script>
   <style>
     /* ==========================================================================
-       全域復古新聞室 × 台灣偵查檔案美學
+       全域復古新聞室 × 台灣偵查檔案美學 (v7.0)
        ========================================================================== */
+    html { scroll-behavior: smooth; }
+
     body {
       background-color: #F4F1EA;
       background-image:
-        radial-gradient(rgba(20, 20, 20, 0.08) 1px, transparent 0),
+        radial-gradient(rgba(20, 20, 20, 0.075) 1px, transparent 0),
         linear-gradient(to right, rgba(20, 20, 20, 0.025) 1px, transparent 1px),
         linear-gradient(to bottom, rgba(20, 20, 20, 0.025) 1px, transparent 1px);
       background-size: 20px 20px, 40px 40px, 40px 40px;
@@ -62,15 +64,35 @@
     .comic-border { border: 2px solid #141414; }
     .comic-border-3 { border: 3px solid #141414; }
 
+    /* 觸覺立體按鈕微互動 */
+    .tactile-card {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+    }
+    .tactile-card:hover {
+      transform: translate(-2px, -3px);
+      box-shadow: 6px 7px 0px #141414;
+    }
+    .tactile-card:active {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0px #141414;
+    }
+
     .view-section { display: none; }
     .view-section.active {
       display: block;
-      animation: fadeUp 0.25s ease-out;
+      animation: fadeUp 0.24s ease-out;
     }
 
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 導覽列啟用狀態 */
+    .nav-btn-active {
+      background-color: #141414 !important;
+      color: #FACC15 !important;
+      box-shadow: 2px 2px 0px #D93829 !important;
     }
 
     /* ==========================================================================
@@ -155,8 +177,8 @@
        短影音專區：深黑霓虹與捲動彈幕
        ========================================================================== */
     .neon-hud {
-      background: radial-gradient(circle at top right, rgba(34, 211, 238, 0.16), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(251, 54, 64, 0.18), transparent 45%),
+      background: radial-gradient(circle at top right, rgba(34, 211, 238, 0.18), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(251, 54, 64, 0.2), transparent 45%),
                   #0D1117;
       border: 3px solid #141414;
       box-shadow: 5px 5px 0px #22D3EE;
@@ -179,7 +201,7 @@
     .flash-card {
       position: relative;
       width: 100%;
-      min-height: 295px;
+      min-height: 310px;
       transform-style: preserve-3d;
       transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       cursor: pointer;
@@ -201,8 +223,8 @@
       background-image:
         repeating-linear-gradient(
           0deg,
-          rgba(185, 28, 28, 0.03) 0px,
-          rgba(185, 28, 28, 0.03) 1px,
+          rgba(185, 28, 28, 0.035) 0px,
+          rgba(185, 28, 28, 0.035) 1px,
           transparent 1px,
           transparent 24px
         );
@@ -224,7 +246,7 @@
                         linear-gradient(315deg, #F4F1EA 50%, transparent 50%);
     }
 
-    /* Toast 提示 */
+    /* Toast 提示與回到頂部 */
     #toast {
       position: fixed;
       bottom: 24px;
@@ -240,10 +262,26 @@
       opacity: 1;
     }
 
+    #back-to-top {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: all 0.24s ease;
+      z-index: 45;
+    }
+    #back-to-top.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
     /* 專屬列印紅單樣式（僅列印粉紅通知單） */
     @media print {
       body { background: #FFFFFF !important; }
-      header, footer, #toast, .no-print { display: none !important; }
+      header, footer, #toast, #back-to-top, .no-print { display: none !important; }
       main { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
       .view-section { display: none !important; }
       #view-ticket { display: block !important; }
@@ -262,16 +300,17 @@
   <div class="h-1.5 w-full siren-bar no-print"></div>
 
   <!-- 頂部導覽列 -->
-  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b-3 border-ink comic-border border-x-0 border-t-0 no-print">
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b-[3px] border-ink no-print">
     <div class="max-w-5xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
       <!-- 品牌與支語警察小頭像 -->
       <div class="flex items-center gap-2.5 min-w-0">
-        <button onclick="triggerWhistleEasterEgg('nav')" title="點擊觸發警哨彩蛋" class="w-11 h-11 rounded-xl comic-border overflow-hidden bg-zinc-500 shrink-0 shadow-hardSm hover:scale-105 transition cursor-pointer">
+        <button onclick="triggerWhistleEasterEgg('nav')" title="按一下吹警哨" class="w-11 h-11 rounded-xl comic-border overflow-hidden bg-zinc-500 shrink-0 shadow-hardSm hover:scale-105 transition cursor-pointer">
           <div id="nav-officer-slot" class="w-full h-full"></div>
         </button>
         <button onclick="switchView('home')" class="text-left min-w-0 cursor-pointer">
-          <div class="font-serif font-black text-base sm:text-lg leading-tight text-ink truncate">
-            支語警察總署 <span class="text-vermilion">×</span> 語感偵查局
+          <div class="font-serif font-black text-base sm:text-lg leading-tight text-ink flex items-center gap-1.5 truncate">
+            <span class="truncate">支語警察總署 <span class="text-vermilion">×</span> 語感偵查局</span>
+            <span class="font-mono text-[10px] font-black bg-vermilion text-white px-1.5 py-0.5 rounded comic-border shrink-0">v7.0</span>
           </div>
           <div class="font-mono text-[10px] sm:text-xs text-zinc-600 font-semibold truncate">
             TAIWAN VOCABULARY &amp; FACT-CHECK HQ
@@ -281,14 +320,14 @@
 
       <!-- 導覽快捷按鈕 -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="switchView('home')" class="px-2.5 py-1.5 rounded-lg comic-border bg-card hover:bg-amber-100 text-xs font-black transition cursor-pointer">
-          🚔 總署
+        <button id="nav-btn-home" onclick="switchView('home')" class="px-2.5 py-1.5 rounded-lg comic-border bg-card hover:bg-amber-100 text-xs font-black transition cursor-pointer nav-btn-active">
+          🚔 <span class="hidden xs:inline sm:inline">總署</span>
         </button>
-        <button onclick="switchView('short-hub')" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg comic-border bg-neonDark text-neonCyan hover:brightness-110 text-xs font-black transition cursor-pointer">
-          🎬 短影音
+        <button id="nav-btn-short-hub" onclick="switchView('short-hub')" class="px-2.5 py-1.5 rounded-lg comic-border bg-neonDark text-neonCyan hover:brightness-110 text-xs font-black transition cursor-pointer">
+          🎬 <span class="hidden sm:inline">短影音</span>
         </button>
-        <button onclick="openArchive('all')" class="px-2.5 py-1.5 rounded-lg comic-border bg-alertYellow hover:bg-amber-300 text-xs font-black transition flex items-center gap-1 cursor-pointer">
-          <span>📂 檔案庫</span>
+        <button id="nav-btn-archive" onclick="openArchive('all')" class="px-2.5 py-1.5 rounded-lg comic-border bg-alertYellow hover:bg-amber-300 text-xs font-black transition flex items-center gap-1 cursor-pointer">
+          <span>📂 <span class="hidden sm:inline">檔案庫</span></span>
           <span id="nav-archive-count" class="font-mono bg-ink text-white px-1.5 py-0.5 rounded text-[10px]">0</span>
         </button>
         <button id="sound-btn" onclick="toggleSound()" title="開關警用音效" class="w-9 h-9 rounded-lg comic-border bg-card hover:bg-zinc-200 flex items-center justify-center text-sm font-black transition cursor-pointer">
@@ -304,20 +343,21 @@
     <!-- ==================== 1. 首頁總署大廳 ==================== -->
     <section id="view-home" class="view-section active">
       <!-- 署長廣播＋每日隨機臨檢抽詞 Hero 卡片 -->
-      <div class="bg-card comic-border-3 rounded-2xl p-4 sm:p-6 shadow-hardLg mb-6">
+      <div class="bg-card comic-border-3 rounded-2xl p-4 sm:p-6 shadow-hardLg mb-5">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
           <!-- 左側：支語警察互動大頭像 -->
           <div class="md:col-span-4 flex flex-col items-center">
             <button onclick="triggerWhistleEasterEgg('hero')" class="group relative w-44 h-44 sm:w-48 sm:h-48 rounded-2xl comic-border-3 overflow-hidden shadow-hard bg-zinc-500 cursor-pointer focus:outline-none">
               <div id="hero-officer-slot" class="w-full h-full"></div>
               <span class="absolute bottom-2 right-2 bg-cap/90 text-alertYellow font-mono text-[10px] font-black px-2 py-0.5 rounded comic-border group-hover:scale-105 transition">
-                🔊 點我吹哨
+                🔊 按我吹哨
               </span>
             </button>
-            <div class="mt-2.5 text-center">
+            <div class="mt-2.5 flex items-center gap-1.5">
               <span class="inline-block font-mono text-[11px] font-black bg-ink text-alertYellow px-2.5 py-0.5 rounded-full">
                 ★ 總署特勤巡邏中 ★
               </span>
+              <span class="font-mono text-[11px] font-black bg-vermilion text-white px-2 py-0.5 rounded-full">v7.0</span>
             </div>
           </div>
 
@@ -326,17 +366,17 @@
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1.5">
                 <span class="text-xs font-black bg-vermilion text-white px-2.5 py-0.5 rounded comic-border">🚨 台灣語感防線</span>
-                <span class="text-xs font-black bg-emeraldTW text-white px-2.5 py-0.5 rounded comic-border">🔍 TFC 事實查核</span>
-                <span class="font-mono text-xs font-bold text-zinc-500">NO. 2026-TW</span>
+                <span class="text-xs font-black bg-emeraldTW text-white px-2.5 py-0.5 rounded comic-border">🔍 TFC 原文直達</span>
+                <span class="font-mono text-xs font-bold text-zinc-500">EDITION v7.0</span>
               </div>
               <h1 class="font-serif font-black text-2xl sm:text-3xl text-ink leading-snug mb-2">
-                台灣用語 × 支語 × 事實查核終極執勤
+                台灣用語 × 支語糾正 × 事實查核執勤站
               </h1>
               <!-- 署長廣播泡泡 -->
               <div class="bg-paper comic-border rounded-xl p-3 relative">
                 <div class="text-[11px] font-mono font-black text-vermilion mb-0.5">📢 署長巡邏廣播</div>
                 <p id="hero-quote" class="text-sm font-bold text-ink leading-relaxed">
-                  「嗶嗶！小票、舉報、視頻、家人們誰懂啊全面進入警戒！先別誤殺友軍，也別被統戰與詐騙假訊息騙到，立刻上崗執勤！」
+                  「嗶嗶！把統一發票講成小票、檢舉講成舉報的全面停步受檢！別誤殺友軍，也別被統戰與詐騙假訊息騙到，立刻報到出勤！」
                 </p>
               </div>
             </div>
@@ -359,7 +399,7 @@
               </div>
               <div class="flex flex-wrap items-baseline gap-2 mb-1">
                 <span id="daily-check-term" class="font-serif font-black text-lg sm:text-xl text-white">--</span>
-                <span class="text-zinc-400 text-xs">→ 台灣說法 / 判定：</span>
+                <span class="text-zinc-400 text-xs">→ 台灣說法／判定：</span>
                 <span id="daily-check-tw" class="font-black text-sm sm:text-base text-neonCyan">--</span>
               </div>
               <p id="daily-check-desc" class="text-xs text-zinc-300 leading-relaxed">--</p>
@@ -368,8 +408,40 @@
         </div>
       </div>
 
+      <!-- 個人執勤戰績儀表板條 (v7.0 新增) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div class="bg-card comic-border rounded-xl px-3.5 py-2.5 shadow-hardSm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-zinc-500">累積出勤</div>
+            <div class="font-mono font-black text-lg text-ink"><span id="stat-runs">0</span> <span class="text-xs font-sans font-bold text-zinc-500">場</span></div>
+          </div>
+          <span class="text-xl">📋</span>
+        </div>
+        <div class="bg-card comic-border rounded-xl px-3.5 py-2.5 shadow-hardSm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-zinc-500">最高語感純度</div>
+            <div class="font-mono font-black text-lg text-emeraldTW"><span id="stat-best-acc">0</span>%</div>
+          </div>
+          <span class="text-xl">🇹🇼</span>
+        </div>
+        <div class="bg-card comic-border rounded-xl px-3.5 py-2.5 shadow-hardSm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-zinc-500">60秒街機紀錄</div>
+            <div class="font-mono font-black text-lg text-purple-700" id="stat-arcade-best">0</div>
+          </div>
+          <span class="text-xl">⚡</span>
+        </div>
+        <div class="bg-card comic-border rounded-xl px-3.5 py-2.5 shadow-hardSm flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-zinc-500">總署檔案庫</div>
+            <div class="font-mono font-black text-lg text-vermilion"><span id="stat-archive-total">0</span> <span class="text-xs font-sans font-bold text-zinc-500">筆</span></div>
+          </div>
+          <span class="text-xl">📂</span>
+        </div>
+      </div>
+
       <!-- 六大核心執勤模式入口網格 -->
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 class="font-serif font-black text-lg sm:text-xl text-ink flex items-center gap-2">
           <span>📋 選擇執勤任務</span>
         </h2>
@@ -378,7 +450,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <!-- 1. 綜合執勤測驗 -->
-        <button onclick="startQuiz('mixed')" class="group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard hover:-translate-y-1 transition flex flex-col justify-between cursor-pointer">
+        <button onclick="startQuiz('mixed')" class="tactile-card group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard flex flex-col justify-between cursor-pointer">
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <span class="text-2xl">🚔</span>
@@ -386,7 +458,7 @@
             </div>
             <h3 class="font-serif font-black text-lg text-ink mb-1.5">綜合執勤測驗</h3>
             <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-4">
-              跨分類隨機抽取！一次考驗生活支語、2024–2026 新流行詞、短影音話術、防誤殺白名單與事實查核真假判定。
+              跨領域隨機抽考！一次檢驗支語糾正、台灣用語分辨、短影音話術拆解、防誤殺白名單與 TFC 事實查核真假判定。
             </p>
           </div>
           <div class="pt-3 border-t-2 border-dashed border-zinc-300 flex items-center justify-between font-black text-sm text-vermilion">
@@ -394,16 +466,16 @@
           </div>
         </button>
 
-        <!-- 2. 生活與流行支語特搜（合併出題） -->
-        <button onclick="startQuiz('life_trend')" class="group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard hover:-translate-y-1 transition flex flex-col justify-between cursor-pointer">
+        <!-- 2. 生活與流行支語特搜 -->
+        <button onclick="startQuiz('life_trend')" class="tactile-card group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard flex flex-col justify-between cursor-pointer">
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <span class="text-2xl">🛒</span>
-              <span class="font-mono text-[11px] font-black bg-amber-300 text-ink px-2 py-0.5 rounded comic-border">16 題含找碴</span>
+              <span class="font-mono text-[11px] font-black bg-amber-300 text-ink px-2 py-0.5 rounded comic-border">16 題｜糾正＋分辨</span>
             </div>
             <h3 class="font-serif font-black text-lg text-ink mb-1.5">生活與流行支語特搜</h3>
             <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-4">
-              合併日常高頻（小票、舉報、視頻、油管、緩存）與近期新流行（硬控、鬆弛感、班味、偷感、水靈靈地）＋台灣 Threads 與找碴！
+              全面專攻「糾正支語」與「分辨支語」！涵蓋日常常用、科技硬體、2024–2026 新流行語、台灣 Threads、防誤殺與互動找碴。
             </p>
           </div>
           <div class="pt-3 border-t-2 border-dashed border-zinc-300 flex items-center justify-between font-black text-sm text-ink">
@@ -412,15 +484,15 @@
         </button>
 
         <!-- 3. 短影音＆直播話術專區 -->
-        <button onclick="switchView('short-hub')" class="group text-left bg-neonDark text-white comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard hover:-translate-y-1 transition flex flex-col justify-between cursor-pointer">
+        <button onclick="switchView('short-hub')" class="tactile-card group text-left bg-neonDark text-white comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard flex flex-col justify-between cursor-pointer">
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <span class="text-2xl">🎬</span>
-              <span class="font-mono text-[11px] font-black bg-neonRed text-white px-2 py-0.5 rounded">12 題＋28 詞解碼</span>
+              <span class="font-mono text-[11px] font-black bg-neonRed text-white px-2 py-0.5 rounded">14 題＋28 詞解碼</span>
             </div>
             <h3 class="font-serif font-black text-lg text-neonCyan mb-1.5">短影音＆直播話術專區</h3>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
-              專攻「家人們、666、老鐵、三二一上連結、注意看這個男人太狠了、種草塌房」！內建實戰拆解與一鍵台味轉換牆。
+              糾正「家人們、666、老鐵、三二一上連結、種草塌房」等直播與短影音話術！附 28 筆一鍵轉換道地台味模擬牆。
             </p>
           </div>
           <div class="pt-3 border-t-2 border-dashed border-slate-700 flex items-center justify-between font-black text-sm text-alertYellow">
@@ -428,16 +500,16 @@
           </div>
         </button>
 
-        <!-- 4. 事實查核真假大判官（全部統一歸類） -->
-        <button onclick="startQuiz('factcheck')" class="group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard hover:-translate-y-1 transition flex flex-col justify-between cursor-pointer">
+        <!-- 4. 事實查核真假大判官 -->
+        <button onclick="startQuiz('factcheck')" class="tactile-card group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard flex flex-col justify-between cursor-pointer">
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <span class="text-2xl">⚖️</span>
-              <span class="font-mono text-[11px] font-black bg-emeraldTW text-white px-2 py-0.5 rounded comic-border">24 案附 TFC 來源</span>
+              <span class="font-mono text-[11px] font-black bg-emeraldTW text-white px-2 py-0.5 rounded comic-border">24 案直連 TFC 原文</span>
             </div>
             <h3 class="font-serif font-black text-lg text-ink mb-1.5">事實查核真假大判官</h3>
             <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-4">
-              統一歸類以往統戰與認知作戰手法、中國／跨境詐騙訊息（假賣貨便、假檢警）以及 2026 選舉與民生不實消息，題題附官網連結！
+              統一收錄統戰認知作戰手法、跨境／假檢警／賣貨便詐騙以及 2026 選舉與民生謠言，每案均直連 TFC 該篇查核報告！
             </p>
           </div>
           <div class="pt-3 border-t-2 border-dashed border-zinc-300 flex items-center justify-between font-black text-sm text-emeraldTW">
@@ -446,7 +518,7 @@
         </button>
 
         <!-- 5. 60 秒極限執法街機 -->
-        <button onclick="startArcade()" class="group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard hover:-translate-y-1 transition flex flex-col justify-between cursor-pointer">
+        <button onclick="startArcade()" class="tactile-card group text-left bg-card comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard flex flex-col justify-between cursor-pointer">
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <span class="text-2xl">⚡</span>
@@ -454,7 +526,7 @@
             </div>
             <h3 class="font-serif font-black text-lg text-ink mb-1.5">60 秒極限執法</h3>
             <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-4">
-              快速分辨「🚨 開單舉發（支語）」還是「✅ 放行（台灣／白名單）」！支援鍵盤 ←/→ 或 A/D，3 顆愛心拼最高連擊紀錄！
+              極速分辨「🚨 開單舉發（支語）」還是「✅ 放行（台灣／白名單）」！支援鍵盤 ←/→ 或 A/D，3 顆愛心挑戰最高連擊！
             </p>
           </div>
           <div class="pt-3 border-t-2 border-dashed border-zinc-300 flex items-center justify-between font-black text-sm text-purple-700">
@@ -463,7 +535,7 @@
         </button>
 
         <!-- 6. 支語警察總署大檔案庫 -->
-        <button onclick="openArchive('all')" class="group text-left bg-amber-50 comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard hover:-translate-y-1 transition flex flex-col justify-between cursor-pointer">
+        <button onclick="openArchive('all')" class="tactile-card group text-left bg-amber-50 comic-border-3 rounded-2xl p-4 sm:p-5 shadow-hard flex flex-col justify-between cursor-pointer">
           <div>
             <div class="flex items-center justify-between mb-2.5">
               <span class="text-2xl">📂</span>
@@ -471,7 +543,7 @@
             </div>
             <h3 class="font-serif font-black text-lg text-ink mb-1.5">支語警察總署大檔案庫</h3>
             <p class="text-xs sm:text-sm text-zinc-600 leading-relaxed mb-4">
-              依據 invade.tw/vocabs 與 TFC 擴充至 210+ 筆！涵蓋 10 大分類檢索、一鍵複製詞卡、台味模擬轉換與 3D 翻卡記憶特訓。
+              依據 invade.tw/vocabs 與 TFC 建置 210+ 筆完整檔案！支援 10 大分類檢索、一鍵複製詞卡、台味轉換與 3D 翻卡特訓。
             </p>
           </div>
           <div class="pt-3 border-t-2 border-dashed border-zinc-300 flex items-center justify-between font-black text-sm text-vermilion">
@@ -508,22 +580,22 @@
         </div>
 
         <div class="flex flex-wrap gap-2">
-          <button id="stab-quiz" onclick="switchShortTab('quiz')" class="px-4 py-2 rounded-xl font-black text-xs sm:text-sm bg-neonCyan text-ink border-2 border-ink transition cursor-pointer">🎯 實戰拆解測驗（12 題）</button>
+          <button id="stab-quiz" onclick="switchShortTab('quiz')" class="px-4 py-2 rounded-xl font-black text-xs sm:text-sm bg-neonCyan text-ink border-2 border-ink transition cursor-pointer">🎯 實戰糾正測驗（14 題）</button>
           <button id="stab-wall" onclick="switchShortTab('wall')" class="px-4 py-2 rounded-xl font-black text-xs sm:text-sm bg-slate-800 text-white border-2 border-slate-600 hover:border-neonCyan transition cursor-pointer">🔄 話術解碼牆（28 筆台味轉換）</button>
         </div>
       </div>
 
-      <!-- 分頁 A：實戰拆解測驗簡介卡 -->
+      <!-- 分頁 A：實戰糾正測驗簡介卡 -->
       <div id="short-panel-quiz">
         <div class="bg-card comic-border-3 rounded-2xl p-5 sm:p-7 shadow-hard text-center max-w-2xl mx-auto">
-          <span class="inline-block text-xs font-black px-3 py-1 rounded-full bg-neonDark text-neonCyan mb-3">🔥 含直播腳本＆評論區互動找碴</span>
-          <h3 class="font-serif font-black text-2xl sm:text-3xl text-ink mb-2.5">拆穿直播間＆短影音洗腦話術！</h3>
+          <span class="inline-block text-xs font-black px-3 py-1 rounded-full bg-neonDark text-neonCyan mb-3">🔥 含直播腳本＆留言區互動找碴</span>
+          <h3 class="font-serif font-black text-2xl sm:text-3xl text-ink mb-2.5">把短影音與直播支語糾正回台灣味！</h3>
           <p class="text-sm text-zinc-600 leading-relaxed mb-5">
-            完整收錄「家人們、666、老鐵、三二一上連結、注意看這個男人太狠了、小帥小美、一鍵三連、種草避雷、榜一大哥、連麥、集美、YYDS、尊嘟假嘟、滿滿乾貨、水軍塌房」等 12 道高頻實戰題！
+            完整收錄「家人們、666、老鐵、三二一上連結、小帥小美、一鍵三連、種草避雷、榜一大哥、連麥、集美、YYDS、尊嘟假嘟、滿滿乾貨、水軍塌房」等 14 道糾正與分辨實戰題！
           </p>
           <div class="flex flex-wrap justify-center gap-3">
             <button onclick="startQuiz('shortvideo')" class="px-6 py-3 rounded-xl comic-border-3 bg-neonRed text-white font-black text-base shadow-hard hover:brightness-110 transition cursor-pointer">
-              🚨 立即進入 12 題實戰拆解 →
+              🚨 立即進入 14 題實戰糾正 →
             </button>
             <button onclick="switchShortTab('wall')" class="px-5 py-3 rounded-xl comic-border bg-paper text-ink font-black text-sm hover:bg-amber-100 transition cursor-pointer">
               先看 28 筆話術解碼牆
@@ -564,9 +636,9 @@
           <div id="quiz-officer-slot" class="w-full h-full"></div>
         </button>
         <div class="min-w-0">
-          <div class="font-mono text-[10px] font-black text-alertYellow">🚔 現場執勤評語（點頭像可吹哨）</div>
+          <div class="font-mono text-[10px] font-black text-alertYellow">🚔 現場執勤評語（按頭像可吹哨）</div>
           <p id="quiz-officer-quote" class="text-xs sm:text-sm font-bold text-white leading-snug">
-            「睜大眼睛仔細看，別放過支語，也別誤殺台灣本土用語！」
+            「睜大眼睛仔細看，糾正支語、放行台灣本土用語！」
           </p>
         </div>
       </div>
@@ -614,7 +686,7 @@
         <div id="arcade-feedback-flash" class="hidden pointer-events-none absolute top-4 right-4 z-20"></div>
 
         <div class="flex items-center justify-center gap-2 mb-4">
-          <span class="font-mono text-xs font-black bg-paper comic-border px-3 py-1 rounded-full">請迅速判定詞條屬性</span>
+          <span class="font-mono text-xs font-black bg-paper comic-border px-3 py-1 rounded-full">請迅速分辨是否為支語</span>
           <span id="arcade-combo" class="hidden font-mono text-xs font-black bg-alertYellow text-ink comic-border px-2.5 py-1 rounded-full">🔥 x1</span>
         </div>
 
@@ -645,7 +717,7 @@
               <span>📂 支語警察總署大檔案庫</span>
             </h2>
             <p class="text-xs sm:text-sm text-zinc-600 mt-0.5">
-              依據 <a href="https://invade.tw/vocabs" target="_blank" rel="noopener noreferrer" class="underline font-bold text-vermilion hover:text-ink">invade.tw/vocabs (CC0)</a> 與 <a href="https://tfc-taiwan.org.tw/" target="_blank" rel="noopener noreferrer" class="underline font-bold text-emeraldTW hover:text-ink">台灣事實查核中心 TFC</a> 建置
+              依據 <a href="https://invade.tw/vocabs" target="_blank" rel="noopener noreferrer" class="underline font-bold text-vermilion hover:text-ink">invade.tw/vocabs (CC0)</a> 與 <a href="https://tfc-taiwan.org.tw/" target="_blank" rel="noopener noreferrer" class="underline font-bold text-emeraldTW hover:text-ink">台灣事實查核中心 TFC</a> 單篇報告建置
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -660,8 +732,9 @@
         <!-- 搜尋框與筆數狀態列 -->
         <div class="flex flex-col sm:flex-row gap-3 mb-4">
           <div class="relative flex-1">
-            <input id="archive-search" type="text" oninput="renderArchive()" placeholder="輸入關鍵字即時檢索（例如：小票、油管、硬控、家人們、賣貨便、2026）..." class="w-full pl-10 pr-4 py-2.5 rounded-xl comic-border bg-paper text-sm font-bold focus:outline-none focus:bg-white" />
+            <input id="archive-search" type="text" oninput="renderArchive()" placeholder="輸入關鍵字即時檢索（例如：小票、油管、硬控、家人們、賣貨便、2026）..." class="w-full pl-10 pr-10 py-2.5 rounded-xl comic-border bg-paper text-sm font-bold focus:outline-none focus:bg-white" />
             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500">🔍</span>
+            <button id="archive-clear-btn" onclick="clearArchiveSearch()" title="清除搜尋" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-zinc-300 hover:bg-vermilion hover:text-white text-xs font-black flex items-center justify-center transition cursor-pointer">✕</button>
           </div>
           <div id="archive-stats" class="font-mono text-xs font-black bg-ink text-alertYellow px-4 py-2.5 rounded-xl flex items-center justify-center shrink-0">
             共收錄 0 筆｜顯示 0 筆
@@ -681,7 +754,7 @@
       <div id="archive-flash-wrap" class="hidden max-w-xl mx-auto">
         <div class="flex items-center justify-between mb-3 font-mono text-xs font-black text-zinc-700">
           <span id="flash-counter">第 1 / 1 張</span>
-          <span>點擊卡片翻面看解答 🔄</span>
+          <span>按卡片翻面看解答 🔄</span>
         </div>
         <div class="flash-scene mb-4">
           <div id="flash-card" onclick="flipFlashcard()" class="flash-card">
@@ -690,17 +763,17 @@
               <span id="flash-badge" class="font-mono text-xs font-black px-3 py-1 rounded-full comic-border bg-amber-200 mb-4">--</span>
               <div id="flash-term" class="font-serif font-black text-2xl sm:text-3xl text-ink mb-3">--</div>
               <p id="flash-example" class="text-xs sm:text-sm text-zinc-600 max-w-md">--</p>
-              <span class="mt-6 text-xs font-black text-vermilion animate-pulse">👆 點擊翻開台灣說法與詳解</span>
+              <span class="mt-6 text-xs font-black text-vermilion animate-pulse">👆 按一下翻開台灣說法與詳解</span>
             </div>
             <!-- 背面 -->
             <div class="flash-face flash-back bg-cap text-paper comic-border-3 rounded-2xl p-6 shadow-hard flex flex-col justify-between">
               <div>
-                <div class="font-mono text-xs font-black text-alertYellow mb-1">🇹🇼 台灣本土說法 / 查核結論</div>
+                <div class="font-mono text-xs font-black text-alertYellow mb-1">🇹🇼 台灣本土說法／查核結論</div>
                 <div id="flash-tw" class="font-serif font-black text-xl sm:text-2xl text-neonCyan mb-3">--</div>
                 <p id="flash-desc" class="text-sm text-zinc-200 leading-relaxed mb-3">--</p>
                 <div id="flash-source" class="text-xs"></div>
               </div>
-              <div class="text-right font-mono text-[11px] text-zinc-400">👆 再次點擊翻回正面</div>
+              <div class="text-right font-mono text-[11px] text-zinc-400">👆 再按一次翻回正面</div>
             </div>
           </div>
         </div>
@@ -735,7 +808,7 @@
 
               <!-- 紅單標頭 -->
               <div class="text-center border-b-2 border-ticketRed pb-3 mb-4">
-                <div class="font-mono text-[11px] font-black tracking-[0.25em] opacity-80">TAIWAN VOCABULARY POLICE DEPARTMENT</div>
+                <div class="font-mono text-[11px] font-black tracking-[0.22em] opacity-80">TAIWAN VOCABULARY POLICE DEPARTMENT · v7.0</div>
                 <h2 class="font-serif font-black text-xl sm:text-2xl tracking-wider mt-0.5">
                   支語警察總署舉發違反台灣語感管理事件通知單
                 </h2>
@@ -745,8 +818,8 @@
                 </div>
               </div>
 
-              <!-- 受檢人資訊表（支援 inline 編輯姓名） -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 border-2 border-ticketRed text-xs sm:text-sm mb-4 bg-white/50">
+              <!-- 受檢人資訊表（支援直接編輯姓名） -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 border-2 border-ticketRed text-xs sm:text-sm mb-4 bg-white/55">
                 <div class="p-2.5 border-b-2 sm:border-r-2 border-ticketRed flex items-center gap-2">
                   <span class="font-black shrink-0">受檢人姓名：</span>
                   <input id="ticket-player-name" type="text" value="熱血台灣鄉民" maxlength="16" class="w-full bg-transparent border-b border-dashed border-ticketRed font-black text-ink focus:outline-none focus:bg-white/80 px-1" />
@@ -767,34 +840,34 @@
 
               <!-- 數據四格統計 -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-center">
-                <div class="border-2 border-ticketRed bg-white/60 p-2 rounded">
+                <div class="border-2 border-ticketRed bg-white/65 p-2 rounded">
                   <div class="text-[11px] font-bold">語感純度</div>
                   <div id="ticket-acc" class="font-mono font-black text-xl text-ink">0%</div>
                 </div>
-                <div class="border-2 border-ticketRed bg-white/60 p-2 rounded">
+                <div class="border-2 border-ticketRed bg-white/65 p-2 rounded">
                   <div class="text-[11px] font-bold">命中／總題</div>
                   <div id="ticket-hits" class="font-mono font-black text-xl text-ink">0/0</div>
                 </div>
-                <div class="border-2 border-ticketRed bg-white/60 p-2 rounded">
+                <div class="border-2 border-ticketRed bg-white/65 p-2 rounded">
                   <div class="text-[11px] font-bold">執勤積分</div>
                   <div id="ticket-score" class="font-mono font-black text-xl text-ink">0</div>
                 </div>
-                <div class="border-2 border-ticketRed bg-white/60 p-2 rounded">
+                <div class="border-2 border-ticketRed bg-white/65 p-2 rounded">
                   <div class="text-[11px] font-bold">最高連擊</div>
                   <div id="ticket-combo" class="font-mono font-black text-xl text-ink">0</div>
                 </div>
               </div>
 
               <!-- 署長綜合評語 -->
-              <div class="border-2 border-ticketRed bg-white/65 p-3 mb-4 text-xs sm:text-sm text-ink">
+              <div class="border-2 border-ticketRed bg-white/70 p-3 mb-4 text-xs sm:text-sm text-ink">
                 <div class="font-black text-ticketRed mb-1">📌 舉發機關裁決說明：</div>
                 <p id="ticket-verdict-desc" class="leading-relaxed font-medium">--</p>
               </div>
 
-              <!-- 違規事實及查獲條款（錯題明細） -->
+              <!-- 違規事實及查獲條款（錯題檢討明細） -->
               <div class="mb-4">
                 <div class="font-black text-sm mb-2 flex items-center justify-between">
-                  <span>🚨 違規事實及查獲明細（錯題覆盤）</span>
+                  <span>🚨 違規事實及查獲明細（錯題檢討）</span>
                   <span id="ticket-wrong-count" class="font-mono text-xs">共 0 項</span>
                 </div>
                 <div id="ticket-wrong-list" class="space-y-2 text-xs text-ink"></div>
@@ -803,7 +876,7 @@
               <!-- 底部簽章與 SVG 條碼 -->
               <div class="pt-3 border-t-2 border-dashed border-ticketRed flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div class="text-[11px] font-mono leading-relaxed text-center sm:text-left">
-                  <div>舉發單位：支語警察總署語感偵查隊</div>
+                  <div>舉發單位：支語警察總署語感偵查隊（v7.0）</div>
                   <div>應到案處所：巷口滷肉飯／珍奶微糖微冰補給站</div>
                 </div>
                 <div id="ticket-barcode" class="flex flex-col items-center"></div>
@@ -818,11 +891,16 @@
 
   <!-- 頁尾 -->
   <footer class="border-t-2 border-ink bg-card py-4 px-4 text-center text-xs text-zinc-600 no-print">
-    <p class="font-bold">🇹🇼 支語警察總署 × 語感偵查局 — 認識兩岸用語差異與事實查核，一起守護台灣味與媒體識讀力！</p>
+    <p class="font-bold">🇹🇼 支語警察總署 × 語感偵查局 v7.0 — 認識兩岸用語差異與事實查核，一起守護台灣味與媒體識讀力！</p>
     <p class="font-mono text-[11px] mt-1">
       詞庫參考：<a href="https://invade.tw/vocabs" target="_blank" rel="noopener noreferrer" class="underline hover:text-vermilion">invade.tw/vocabs (CC0)</a> ｜ 查核參考：<a href="https://tfc-taiwan.org.tw/" target="_blank" rel="noopener noreferrer" class="underline hover:text-emeraldTW">台灣事實查核中心 TFC</a>
     </p>
   </footer>
+
+  <!-- 回到頂部按鈕 -->
+  <button id="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="回到頂部" class="w-11 h-11 rounded-full comic-border-3 bg-alertYellow hover:bg-amber-300 text-ink font-black text-base shadow-hard flex items-center justify-center cursor-pointer no-print">
+    ↑
+  </button>
 
   <!-- Toast 訊息盒 -->
   <div id="toast" class="bg-cap text-alertYellow comic-border px-4 py-2 rounded-full text-xs sm:text-sm font-black shadow-hard">
@@ -831,7 +909,7 @@
 
   <script>
     /* ==========================================================================
-       1. Web Audio API 警用音效引擎（零外部音檔依賴）
+       1. Web Audio API 警用音效引擎（無外部音檔依賴）
        ========================================================================== */
     let soundEnabled = true;
     let audioCtx = null;
@@ -958,12 +1036,12 @@
        ========================================================================== */
     const WHISTLE_QUOTES = [
       '「嗶嗶！剛才是不是有人把統一發票講成『小票』？立刻停下來受檢！」',
-      '「嗶嗶！『家人們誰懂啊』響起警報！請說各位觀眾朋友！」',
+      '「嗶嗶！『家人們誰懂啊』響起警報！在台灣請說各位觀眾朋友！」',
       '「嗶嗶！收到假冒賣貨便要求『實名認證』？100% 是詐騙，立刻打 165！」',
       '「嗶嗶！吐槽、小確幸、買單都不是支語，巡邏時切勿誤殺友軍！」',
       '「嗶嗶！『土豆』在台灣是花生，點到酸辣土豆絲別嚇到喔！」',
       '「嗶嗶！高畫質影片請別再叫高清視頻，本署紅單已經準備好了！」',
-      '「嗶嗶！看到選舉或統戰驚悚短片先別轉傳，先進本署查 TFC 報告！」'
+      '「嗶嗶！看到選舉或統戰驚悚短片先別轉傳，先進本署直達 TFC 單篇報告查證！」'
     ];
 
     function getOfficerSVG(state = 'idle') {
@@ -1056,12 +1134,12 @@
     }
 
     /* ==========================================================================
-       3. 支語警察總署大檔案庫（211 筆：依據 invade.tw/vocabs 與 TFC 建置）
-       欄位格式：[cat, term, tw, desc, example, sourceUrl?]
+       3. 支語警察總署大檔案庫（211 筆：依據 invade.tw/vocabs 與 TFC 單篇報告建置）
+       欄位格式：[cat, term, tw, desc, example, sourceUrl?, sourceTitle?]
        ========================================================================== */
     const CATEGORY_META = {
       all: { label: '全部檔案', badge: 'bg-ink text-white' },
-      daily: { label: '🛒 生活高頻', badge: 'bg-vermilion text-white' },
+      daily: { label: '🛒 生活常用', badge: 'bg-vermilion text-white' },
       tech: { label: '💻 科技硬體', badge: 'bg-blue-700 text-white' },
       shortvideo: { label: '🎬 短影音直播', badge: 'bg-neonDark text-neonCyan' },
       trend: { label: '🔥 流行與俚語', badge: 'bg-orange-600 text-white' },
@@ -1073,10 +1151,10 @@
     };
 
     const RAW_ARCHIVE = [
-      // --- 🛒 生活高頻 (35) ---
-      ['daily','小票','收據／統一發票','結帳後印出的明細紙條，台灣說發票、明細或收據，不說小票。','原句：請保留購物小票 → 台味：請保留統一發票與明細'],
-      ['daily','舉報','檢舉','向主管機關或平台通報違規，台灣一律稱「檢舉」，如檢舉達人、1999檢舉。','原句：我要舉報這個帳號 → 台味：我要檢舉這個帳號'],
-      ['daily','網紅','網路紅人／KOL（兩岸通用但源自中國縮寫）','雖已高度普及，但早年台灣稱部落客、網路紅人、YouTuber，需知其語源。','說明：屬高度滲透詞，台灣亦常用創作者、YouTuber、KOL'],
+      // --- 🛒 生活常用 (35) ---
+      ['daily','小票','收據／統一發票','結帳後印出的明細紙條，台灣說統一發票、交易明細或收據，不說小票。','原句：請保留購物小票 → 台味：請保留統一發票與明細'],
+      ['daily','舉報','檢舉','向主管機關或平台通報違規，台灣一律稱「檢舉」，如檢舉達人、1999 檢舉。','原句：我要舉報這個帳號 → 台味：我要檢舉這個帳號'],
+      ['daily','網紅','網路紅人／創作者（源自中國縮寫）','雖已高度普及，但早年台灣稱部落客、網路紅人、YouTuber，需知其語源。','說明：屬高度滲透詞，台灣亦常用創作者、YouTuber、KOL'],
       ['daily','視頻','影片','台灣看 YouTube、IG Reels 一律叫「影片」，「視頻」是中國用語。','原句：發個搞笑視頻 → 台味：傳一段好笑的影片'],
       ['daily','充電寶','行動電源（行充）','出門手機沒電必備，台灣稱行動電源或行充。','原句：借我一下充電寶 → 台味：借我一下行動電源'],
       ['daily','打車','叫計程車／搭小黃','攔計程車或用 App 叫車，台灣說叫計程車、搭小黃或叫 Uber。','原句：太晚了打車回家 → 台味：太晚了搭計程車回家'],
@@ -1086,11 +1164,11 @@
       ['daily','衛生間','廁所／洗手間','台灣日常說廁所、洗手間或化妝室。','原句：請問衛生間在哪 → 台味：請問洗手間在哪裡'],
       ['daily','立交橋','交流道／高架橋','高速公路或道路交會處，台灣稱「交流道」或「高架橋」。','原句：下一個立交橋右轉 → 台味：下一個交流道靠右'],
       ['daily','出租車','計程車','台灣稱計程車或小黃，租賃自駕才說租車。','原句：路邊攔出租車 → 台味：路邊攔計程車'],
-      ['daily','物業','管委會／物業管理（管理員）','中國稱社區管理處為「物業」，台灣口語多說管理室、管委會。','原句：找物業修水電 → 台味：請管理室／管委會處理'],
+      ['daily','物業','管委會／管理室（管理員）','中國稱社區管理處為「物業」，台灣口語多說管理室、管委會。','原句：找物業修水電 → 台味：請管理室／管委會處理'],
       ['daily','小區','社區','集合住宅聚落，台灣一律叫「社區」。','原句：我們小區有垃圾車 → 台味：我們社區有垃圾集中區'],
-      ['daily','快遞','宅配／快遞','台灣網購到府常稱「宅配」或超商取貨。','原句：收快遞囉 → 台味：有你的宅配包裹'],
+      ['daily','快遞','宅配／寄送包裹','台灣網購到府常稱「宅配」或超商取貨。','原句：收快遞囉 → 台味：有你的宅配包裹'],
       ['daily','外賣','外送','點 foodpanda 或 Uber Eats，台灣說「叫外送」。','原句：中午點外賣吧 → 台味：中午叫外送吧'],
-      ['daily','超市小票','賣場發票／明細','逛全聯、家樂福結帳拿的是發票與交易明細。','原句：憑超市小票折抵停車 → 台味：憑賣場發票折抵停車'],
+      ['daily','超市小票','賣場發票／交易明細','逛全聯、家樂福結帳拿的是發票與交易明細。','原句：憑超市小票折抵停車 → 台味：憑賣場發票折抵停車'],
       ['daily','掃碼點餐','掃描 QR Code 點餐','「掃碼」為中國簡稱，台灣多說「掃 QR Code」。','原句：桌角掃碼點餐 → 台味：掃桌上的 QR Code 點餐'],
       ['daily','魔芋','蒟蒻','台灣稱蒟蒻（源自日語），中國大陸稱魔芋（如魔芋爽）。','原句：低卡魔芋麵 → 台味：低卡蒟蒻麵'],
       ['daily','科技與狠活','食品添加物／黑心加工','中國抖音爆紅詞，台灣多直說「滿滿化學添加物」。','原句：這湯全是科技與狠活 → 台味：這湯全是化學粉調的'],
@@ -1112,7 +1190,7 @@
 
       // --- 💻 科技與硬體（依據 invade.tw/vocabs 擴充）(32) ---
       ['tech','油管','YouTube（YT）','中國因諧音稱 YouTube 為油管，台灣習慣直稱 YouTube 或 YT。','原句：我去油管找教學 → 台味：我去 YT 找教學'],
-      ['tech','高清','高畫質（HD）','High Definition 台灣譯為高畫質。','原句：4K 高清無碼 → 台味：4K 高畫質'],
+      ['tech','高清','高畫質（HD）','High Definition 台灣譯為高畫質。','原句：4K 高清影片 → 台味：4K 高畫質影片'],
       ['tech','音頻','音訊／音檔','Audio 台灣稱音訊、聲音檔。','原句：導出音頻文件 → 台味：匯出音訊檔案'],
       ['tech','屏保','螢幕保護程式','Screen Saver 台灣稱螢幕保護程式。','原句：電腦進入屏保了 → 台味：電腦進入螢幕保護程式了'],
       ['tech','顯存','顯示記憶體（VRAM）','顯示卡專用記憶體，台灣多稱 VRAM 或顯示記憶體。','原句：顯存不足會閃退 → 台味：顯示記憶體不足會閃退'],
@@ -1138,17 +1216,17 @@
       ['tech','移動硬盤','外接硬碟','可攜式硬碟台灣稱「外接硬碟」或行動硬碟。','原句：備份到移動硬盤 → 台味：備份到外接硬碟'],
       ['tech','智能手機','智慧型手機','Smart 台灣譯「智慧型」，如智慧手錶、智慧家電。','原句：長輩換智能手機 → 台味：長輩換智慧型手機'],
       ['tech','二維碼','QR Code（行動條碼）','台灣日常幾乎直稱「QR Code」。','原句：掃這個二維碼加好友 → 台味：掃這個 QR Code 加好友'],
-      ['tech','菜單','選單（Menu）','軟體介面 Menu 台灣稱「選單」，餐廳點菜才叫菜單。','原句：點擊右上角菜單 → 台味：點擊右上角選單'],
+      ['tech','菜單','選單（Menu）','軟體介面 Menu 台灣稱「選單」，餐廳點菜才叫菜單。','原句：點擊右上角菜單 → 台味：點選右上角選單'],
       ['tech','文本','文字／純文字檔','Text 在電腦領域台灣稱「文字」或純文字檔。','原句：複製這段文本 → 台味：複製這段文字'],
       ['tech','進程','處理程序（Process）','作業系統工作管理員台灣稱「處理程序」。','原句：強制結束卡死進程 → 台味：強制結束無回應的處理程序'],
       ['tech','崩潰（軟體）','當機／閃退','App 異常關閉台灣稱「閃退」或「當機」。','原句：剪片軟件又崩潰了 → 台味：剪輯軟體又閃退了'],
       ['tech','聯網','連線／上網','連接網路台灣習慣說「連網」或「連線」。','原句：這遊戲必須全程聯網 → 台味：這遊戲必須全程連線'],
 
       // --- 🎬 短影音＆直播話術 (28) ---
-      ['shortvideo','家人們','各位觀眾／朋友們','中國直播帶貨用來拉近距離、催單的超高頻稱呼。','原句：家人們誰懂啊，今天破盤價！ → 台味：各位朋友看過來，今天超划算！'],
+      ['shortvideo','家人們','各位觀眾／朋友們','中國直播帶貨用來拉近距離、催單的常見稱呼。','原句：家人們誰懂啊，今天破盤價！ → 台味：各位朋友看過來，今天超划算！'],
       ['shortvideo','666','超猛／神操作／厲害','源自中國網路「溜（厲害）」諧音，直播彈幕狂刷。','原句：這波操作太 666 了 → 台味：這波操作有夠神／超猛！'],
       ['shortvideo','老鐵','兄弟／死黨／麻吉','中國東北方言「鐵哥們」，快手／抖音直播常用。','原句：老鐵雙擊點個讚 → 台味：各位好麻吉幫忙按個讚！'],
-      ['shortvideo','三二一，上連結','準備開搶囉／下單連結在此','直播帶貨製造搶購焦慮的標準倒數話術。','原句：三二一上連結，最後十單！ → 台味：倒數開賣，連結放下方囉！'],
+      ['shortvideo','三二一，上連結','準備開搶囉／下單連結在此','直播帶貨製造搶購焦慮的標準倒數話術。','原句：三二一上連結，最後十單！ → 台味：倒數開賣，下單連結放下方囉！'],
       ['shortvideo','注意看，這個男人太狠了','快看這段超扯劇情','中國電影解說 AI 機械音固定開場白。','原句：注意看，這個男人太狠了 → 台味：你看這男的會不會太誇張'],
       ['shortvideo','小帥／小美','男主角／女主角','中國短影音解說為省事把所有洋片男女主通稱小帥小美。','原句：小帥為了救小美拚了 → 台味：男主角為了救女主角拚了'],
       ['shortvideo','一鍵三連','按讚、訂閱加分享','源自中國 B 站（按讚、投幣、收藏），台灣 YT 說按讚訂閱開小鈴鐺。','原句：喜歡的話記得一鍵三連 → 台味：喜歡請按讚訂閱開啟小鈴鐺'],
@@ -1160,9 +1238,9 @@
       ['shortvideo','集美','姊妹們','中國網路「姐妹」諧音，小紅書／短影音常見。','原句：集美們快衝這款 → 台味：姊妹們這款可以買！'],
       ['shortvideo','YYDS','神作／永遠的神','漢語拼音 Yong Yuan De Shen 縮寫，台灣慣用「神、封神」。','原句：巷口珍奶 YYDS → 台味：巷口珍奶根本神級好喝'],
       ['shortvideo','尊嘟假嘟','真的假的','中國網路「真的假的」撒嬌諧音梗。','原句：尊嘟假嘟明天放假？ → 台味：真假？明天放假喔？'],
-      ['shortvideo','滿滿乾貨','超實用重點／含金量高','指不講廢話全是重點，台灣常說「超實用整理、全是重點」。','原句：收藏起來滿滿乾貨 → 台味：先存起來，這篇超實用'],
+      ['shortvideo','滿滿乾貨','超實用重點／全是精華','指不講廢話全是重點，台灣常說「超實用整理、全是重點」。','原句：收藏起來滿滿乾貨 → 台味：先存起來，這篇超實用'],
       ['shortvideo','水軍','網軍／洗留言帳號','受僱帶風向或刷好評的帳號，台灣稱「網軍」。','原句：留言區全是水軍洗好評 → 台味：留言區全是網軍在洗風向'],
-      ['shortvideo','塌房','翻車／人設崩壞','偶像或網紅爆醜聞，台灣網路慣稱「翻車、炎上」。','原句：又一個百萬網紅塌房 → 台味：又一個百萬網紅大翻車'],
+      ['shortvideo','塌房','翻車／人設崩壞','偶像或創作者爆醜聞，台灣網路慣稱「翻車、炎上」。','原句：又一個百萬網紅塌房 → 台味：又一個百萬創作者大翻車'],
       ['shortvideo','破防','崩潰／心態炸裂','原指遊戲破防，引申為心理受打擊，台灣多說崩潰、心態炸裂。','原句：看他留言直接破防 → 台味：看他留言直接心態炸裂'],
       ['shortvideo','真香','嘴上說不要身體很誠實／超讚','源自中國實境秀梗，指前後打臉覺得超好用／好吃。','原句：原本不想買結果真香 → 台味：原本嫌貴買了發現超讚'],
       ['shortvideo','絕絕子','超讚／神到不行','中國飯圈誇張讚美詞，台灣說「超神、頂爆」。','原句：這家甜點絕絕子 → 台味：這家甜點頂爆了'],
@@ -1177,7 +1255,7 @@
       // --- 🔥 2024-2026 新流行與俚語 (32) ---
       ['trend','硬控','強制吸引／讓人移不開眼','原指遊戲強控技，2024年起爆紅指被某事迷住動彈不得。','原句：這首神曲硬控我三小時 → 台味：這首歌洗腦到我單曲循環三小時'],
       ['trend','鬆弛感','自在從容／不緊繃','形容舉止自然優雅不焦慮，台灣可說「很自在、很 Chill」。','原句：穿這套很有鬆弛感 → 台味：穿這樣超自在、很 Chill'],
-      ['trend','班味','社畜感／上班疲憊氣息','形容打工人眉宇間揮之不去的疲憊與怨氣。','原句：週一早上班味超重 → 台味：週一早上滿滿社畜厭世感'],
+      ['trend','班味','社畜感／上班疲憊氣息','形容上班族眉宇間揮之不去的疲憊與厭世感。','原句：週一早上班味超重 → 台味：週一早上滿滿社畜厭世感'],
       ['trend','水靈靈地','就這樣直白／毫無防備地','2024 網路爆紅副詞，多用於荒謬或可愛的情境。','原句：我就這樣水靈靈地睡過頭 → 台味：我就這樣呆呆地睡過頭'],
       ['trend','那咋了','啊不然勒／怎樣','帶點無所謂與反嗆語氣的中國東北系流行語。','原句：我就是愛喝全糖，那咋了 → 台味：我就愛喝全糖，啊不然勒'],
       ['trend','包的','保證沒問題／穩的啦','「包在我身上」簡稱，2024–2025 爆紅應答詞。','原句：這局會贏嗎？包的！ → 台味：這局會贏嗎？穩的啦！'],
@@ -1187,7 +1265,7 @@
       ['trend','貼臉開大','當面開酸／直球對決','原指遊戲近距離放絕招，引申為當著本人面直接吐槽。','原句：記者當場貼臉開大提問 → 台味：記者當面直球對決開酸'],
       ['trend','紅溫','氣到臉紅／爆氣','原指電競角色過熱，指人被氣到滿臉通紅快爆炸。','原句：看隊友雷包害我瞬間紅溫 → 台味：看隊友太雷害我氣到血壓飆高'],
       ['trend','電子榨菜','配飯影片','吃飯時一定要配著看的下飯影片或劇集。','原句：這檔節目是我的電子榨菜 → 台味：這節目超下飯，是我吃飯必看'],
-      ['trend','已購買，小孩愛吃','複製貼上假好評梗','源自中國電商亂貼評論的惡搞迷因。','原句：留言刷一排已購買小孩愛吃 → 台味：惡搞假評價罐頭留言梗'],
+      ['trend','已購買，小孩愛吃','複製貼上假好評梗','源自中國電商亂貼評價的惡搞迷因。','原句：留言刷一排已購買小孩愛吃 → 台味：惡搞假評價罐頭留言梗'],
       ['trend','沒苦硬吃','自找苦吃／何必折磨自己','調侃長輩或自己明明可以輕鬆過卻偏要吃苦。','原句：有冷氣不開根本沒苦硬吃 → 台味：有冷氣不吹根本自找苦吃'],
       ['trend','搞抽象','發瘋／無厘頭搞笑','指不按牌理出牌、極度荒誕的幽默行為。','原句：這群高中生每天都在搞抽象 → 台味：這群人每天都在無厘頭亂鬧'],
       ['trend','顯眼包','超搶戲／全場焦點／怪咖','指在群體中特別突出愛現、自帶喜感的人。','原句：合照裡他根本是顯眼包 → 台味：合照裡就他最搶戲'],
@@ -1195,7 +1273,7 @@
       ['trend','脆皮大學生','身體超虛的大學生','自嘲年紀輕輕卻動不動拉傷生病。','原句：伸懶腰閃到腰真是脆皮大學生 → 台味：伸個懶腰就閃到，體質超虛'],
       ['trend','淡淡綜合症','佛系／無欲無求','形容對什麼事都提不起勁、情緒波瀾不驚。','原句：上班上到變淡淡綜合症 → 台味：上班上到整個人超佛系'],
       ['trend','牛馬','社畜／苦命上班族','自嘲像牛馬一樣被老闆使喚工作。','原句：週六還要加班的悲慘牛馬 → 台味：週六還要加班的可憐社畜'],
-      ['trend','City 不 City','時不時髦／潮不潮','2024 外國網紅來中國拍片帶紅的流行梗。','原句：這間咖啡廳很 City 喔 → 台味：這間咖啡廳超潮、很有質感'],
+      ['trend','City 不 City','時不時髦／潮不潮','2024 外國創作者來中國拍片帶紅的流行梗。','原句：這間咖啡廳很 City 喔 → 台味：這間咖啡廳超潮、很有質感'],
       ['trend','已老實，求放過','我錯了別再鬧了','犯錯或吃虧後舉雙手投降的自嘲用語。','原句：亂買冷門股已老實求放過 → 台味：亂買股票慘賠，我認錯不敢了'],
       ['trend','草台班子','業餘團隊／隨便湊合','指看起來很宏大的組織其實內部混亂、全靠硬撐。','原句：原來世界就是個巨大草台班子 → 台味：原來大家都是邊做邊摸索的雜牌軍'],
       ['trend','零幀起手','毫無預警瞬間爆發','源自格鬥遊戲，形容完全沒有前搖突然開大或翻臉。','原句：老闆開會零幀起手直接飆罵 → 台味：老闆毫無預警突然翻臉開罵'],
@@ -1216,7 +1294,7 @@
       ['work','落地','實際執行／上線','讓企劃真正付諸實行。','原句：下季讓這方案落地 → 台味：下季讓這方案正式執行'],
       ['work','對齊','對焦／確認共識','會議中統一雙方認知，台灣職場多說「對焦、確認共識」。','原句：我們先對齊一下目標 → 台味：我們先對焦一下目標'],
       ['work','顆粒度','精細度／詳細程度','形容計畫拆解得有多細緻。','原句：這份報表顆粒度不夠細 → 台味：這份報表拆得不夠細'],
-      ['work','底層邏輯','核心原理／根本原因','中國商管書高頻詞，白話就是根本邏輯或運作原理。','原句：先看懂商業底層邏輯 → 台味：先看懂這個商業模式的核心原理'],
+      ['work','底層邏輯','核心原理／根本原因','中國商管書常用詞，白話就是根本邏輯或運作原理。','原句：先看懂商業底層邏輯 → 台味：先看懂這個商業模式的核心原理'],
       ['work','複盤','檢討回顧／總結','原為圍棋術語，台灣職場習慣說「檢討會議、專案回顧」。','原句：活動結束明天開複盤會 → 台味：活動結束明天開檢討會'],
       ['work','內卷','惡性競爭／過度內耗','指無意義的內部過度競爭，台灣稱惡性競爭。','原句：這產業內卷太嚴重 → 台味：這產業惡性競爭太嚴重'],
       ['work','躺平','擺爛／佛系不爭','放棄過度努力、維持最低生活需求。','原句：升遷無望決定躺平 → 台味：升遷無望乾脆佛系上班'],
@@ -1236,12 +1314,12 @@
       ['trap','走心','太在意受傷／很用心（台灣舊義＝分心）','中國語境有「很用心」或「往心裡去生氣了」兩種用法。','注意：別走心＝別太往心裡去'],
       ['trap','水平','水準（台灣水平＝幾何平直）','台灣形容程度高低說「水準很高」，不說水平很高。','原句：這隊的比賽水平不錯 → 台味：這隊的比賽水準不錯'],
       ['trap','質量','品質（台灣質量＝物理 mass）','台灣只有物理課講質量，商品好壞一律講「品質」。','原句：這雙鞋質量太差 → 台味：這雙鞋品質太差'],
-      ['trap','檢討','寫悔過書（台灣＝全面回顧改善）','中國「做檢討」多指犯錯認錯；台灣「開檢討會」偏中性覆盤改善。','注意：台灣開檢討會不一定是在罵人認錯'],
+      ['trap','檢討','寫悔過書（台灣＝全面回顧改善）','中國「做檢討」多指犯錯認錯；台灣「開檢討會」偏中性回顧改善。','注意：台灣開檢討會不一定是在罵人認錯'],
       ['trap','愛人','配偶（台灣＝戀人／情侶）','中國「我愛人」是指先生或太太；台灣多指熱戀中的男女朋友。','注意：別把別人已婚的配偶誤當成還在交往！'],
       ['trap','菠蘿','鳳梨（台灣＝菠蘿麵包）','台灣水果叫鳳梨，講菠蘿大家第一個想到的是菠蘿麵包。','原句：買一顆新鮮菠蘿 → 台味：買一顆新鮮鳳梨'],
       ['trap','黃油','奶油（中國奶油＝鮮奶油）','Butter 台灣稱奶油；中國稱黃油，而鮮奶油在中國叫奶油。','原句：吐司抹黃油 → 台味：吐司抹奶油'],
       ['trap','靠譜','靠得住／穩妥','源自北方方言「靠著樂譜不走音」，台灣常說靠得住、很穩。','原句：這廠商很靠譜 → 台味：這廠商很靠得住'],
-      ['trap','立馬','馬上／立刻','高頻滲透口語，台灣原本多說「馬上、立刻」。','原句：我立馬過去 → 台味：我馬上過去'],
+      ['trap','立馬','馬上／立刻','常見滲透口語，台灣原本多說「馬上、立刻」。','原句：我立馬過去 → 台味：我馬上過去'],
       ['trap','估計','應該／大概','台灣「估計」偏正式估算，口語推測多說「應該、大概」。','原句：估計明天會下雨 → 台味：明天應該會下雨'],
       ['trap','早上好','早安','台灣打招呼說早安、午安、晚安；中國多說早上好、晚上好。','原句：大家早上好 → 台味：大家早安'],
       ['trap','糾結','猶豫不決／煩惱','台灣口語形容選擇困難習慣說「猶豫、煩惱、掙扎」。','原句：別再糾結晚餐吃什麼 → 台味：別再猶豫晚餐吃什麼'],
@@ -1276,31 +1354,31 @@
       ['threads','是在哈囉','✅ 台灣本土流行語','「你到底在幹嘛／搞什麼鬼？」的台灣特色美式諧音吐槽。','用法：紅燈還硬闖是在哈囉？'],
       ['threads','歸剛欸','✅ 台灣台語諧音流行語','台語「整天（kui-kang-ê）」諧音，源自水母迷因，指整天都在搞事。','用法：歸剛欸一直下雨是怎樣'],
 
-      // --- ⚖️ 事實查核檔案（統一歸類：統戰認知作戰＋中國/跨境詐騙＋2026選舉與民生，24 案）---
-      ['factcheck','網傳「開票所改用隱形墨水＋UV 燈偷換選票作票」','❌ 假訊息／老謠言重製','中選會規定投票全程使用油性速乾印泥與固定圈選工具，並無隱形墨水；該謠言多次在歷屆選舉前被重製散播以動搖選舉信任。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','中選會投開票所採「封閉專用網路」計票且全程公開唱票','✅ 真實／查核屬實','台灣投開票作業皆由選務人員現場人工一張張亮票、唱票、記票，民眾可全程錄影監看；計票系統採封閉網路與多重核對機制。','查核類別：2026 選舉制度事實','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','網傳「2026 年 11/28 投票日有 5 大公投綁大選」','❌ 錯誤／誇大不實','依中選會公告，該日僅合併舉行成案之公投（如第 22 案相關議題），並非網傳之「五大公投」同時登場，投票前應查閱選舉公報。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','網傳「台中／雙北特定開票所整票畫面證實集體作票」','❌ 錯誤／斷章取義','經 TFC 調閱現場完整影片與詢問選務人員，部分爭議屬開票程序瑕疵或整票動作，均依規定由監察員當場複核更正，並無作票情事。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','網傳「政府稅收超徵破兆，普發現金 2 萬完全免舉債」','❌ 錯誤／誤導算法','「稅收超徵」指實徵數高於預算數，仍需先扣除法定還債、特別預算歲出與地方統籌分配款，絕非單純等同帳上現成閒錢。','查核類別：2026 選舉民生謠言','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','網傳「選務人員故意在選票上沾印泥劃記變廢票」','❌ 錯誤／挪用國外舊謠言','該傳言與配圖多挪用美國或海外舊聞拼湊；台灣選民領票時可當場檢查選票是否汙損，若發現瑕疵可立即要求更換。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','網傳「免費領取候選人限量競選小物，需點連結填銀行帳號實名認證」','❌ 100% 詐騙訊息','競選團隊發放文宣小物絕不會要求民眾輸入網銀帳密或進行所謂「實名認證」，此為典型假借選舉熱度的釣魚詐騙。','查核類別：跨境與選舉詐騙','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「金馬獎網路聲量下滑是因為立法院全數刪除文化部補助」','❌ 錯誤／張冠李戴','TFC 查證指出，金馬影展經費來源多元且相關預算並非網傳所稱全數歸零，聲量波動受當年入圍片單與檔期影響。','查核類別：公共政策不實消息','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「政府砸 2400 億買無人機卻一架都沒交貨」','❌ 誤導／混淆預算編列','該傳言將多年期軍購構想、尚未全數編列之計畫額度混為已付款項，與實際採購及分批交貨進度不符。','查核類別：國防政策誤導訊息','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「選務人員故意不主動問要不要領公投票是在阻擋投票」','❌ 錯誤／誤解領票流程','選民進入投票所可依個人意願自由領取公投票，選務流程本就採不干預原則，民眾主動表明即可領取。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/'],
-      ['factcheck','中國短影音瘋傳「平潭跨海大橋已快修到台灣新竹，開車兩小時直達」','❌ 假訊息／典型統戰大外宣','平潭海峽公鐵大橋僅連接中國福建長樂與平潭島，並未跨過台灣海峽；此類影片為長期重複包裝的中國大外宣與流量密碼。','查核類別：以往統戰大外宣手法','https://tfc-taiwan.org.tw/'],
-      ['factcheck','中國內容農場常先用「萌寵、美食、搞笑短片」養粉，選前再突然轉發政治統戰文','✅ 真實／常見認知作戰養套殺手法','多份資訊戰研究與 TFC 報告皆證實，境外協力帳號常以無害生活娛樂內容累積高追蹤數，關鍵時刻再切換投放疑美論或分化敘事。','查核類別：統戰認知作戰手法','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳影片稱「國民黨活動現場大唱中共國歌」','❌ 錯誤／張冠李戴海外僑團影片','經 TFC 查核，該影片實為美國當地親中僑團活動畫面，卻遭移花接木冠上台灣政黨名稱以激化對立。','查核類別：認知作戰與分化謠言','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「台灣隨機傷人案嫌犯父母皆為中國籍配偶」','❌ 錯誤／刻意製造族群對立','經警方與媒體查證皆非事實，此類謠言常於重大社會事件發生後迅速流傳，意圖操弄族群仇恨與社會撕裂。','查核類別：社會分化不實消息','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「凱道集會現場人山人海，但台灣所有主流媒體被封鎖零報導」','❌ 錯誤／查核不實','實際檢索台灣各大電視台與網路新聞，當日皆有即時圖文與影音報導，「媒體全面封鎖」屬常見操弄不信任感話術。','查核類別：認知作戰不實敘事','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「曾文溪口混濁水體影片是拿凱米颱風舊片造假」','❌ 錯誤／非移花接木','經氣象與地理影像比對，該影像確為當次強降雨拍攝而非舊片移花接木，查核必須不分立場就事論事。','查核類別：環境民生事實查核','https://tfc-taiwan.org.tw/'],
-      ['factcheck','收到買家私訊「7-11 賣貨便無法下單，請掃 QR Code 聯繫客服開通金流實名認證」','❌ 100% 跨境詐騙手法','7-11 賣貨便官方多次公告絕不會要求賣家掃碼加入 LINE 假客服進行「簽署金流協議」或「實名認證」，收到請立刻封鎖並通報 165！','查核類別：中國／跨境詐騙訊息','https://tfc-taiwan.org.tw/'],
-      ['factcheck','收到簡體字或夾雜中國用語（「涉案資金凍結、公安／檢察院線上筆錄」）的假中山分局電子郵件','❌ 100% 假檢警詐騙','台灣警檢機關絕不會用 Email、LINE 通知線上做筆錄或要求監管帳戶，且信件常露餡出現「信息、舉報、凍結資金」等中國用語。','查核類別：跨境假檢警詐騙','https://tfc-taiwan.org.tw/'],
-      ['factcheck','臉書廣告打著財經名嘴名義「免費送理財書、加 LINE 領飆股明牌」','❌ 100% 假投資詐騙','詐騙集團大量盜用台灣名人照片投放廣告，加群後由假老師與暗樁（水軍）輪流吹捧高獲利，最終誘導下載假投資 App 捲款潛逃。','查核類別：跨境假投資詐騙','https://tfc-taiwan.org.tw/'],
-      ['factcheck','臉書一頁式購物廣告宣稱「台灣老農含淚賠售、貨到付款七天鑑賞期」卻夾雜簡體字與中國快遞單','❌ 高度疑似跨境一頁式詐騙','常見特徵包含誇張悲情故事、僅留 LINE 聯絡、倒數限時搶購與大量複製貼上的假好評，收到往往是劣質仿冒品且求助無門。','查核類別：跨境一頁式詐騙','https://tfc-taiwan.org.tw/'],
-      ['factcheck','台灣與國際多間媒體及事實查核組織推動「防 AI 深偽（Deepfake）介選公約」','✅ 真實／查核屬實','因應生成式 AI 換臉與仿聲技術被用於假新聞與詐騙，TFC 與新聞界確實推動 AI 使用透明標示與防深偽查核倡議。','查核類別：AI 識讀與查核倡議','https://tfc-taiwan.org.tw/'],
-      ['factcheck','網傳「台糖油品驗出致癌物苯駢芘超標百倍遭法院認證」','❌ 錯誤／誤讀法院新聞稿','TFC 查證該案實為十多年前舊案且當事人誤讀判決書內容，現行市售產品均符合食安檢驗規範。','查核類別：食安民生謠言','https://tfc-taiwan.org.tw/'],
-      ['factcheck','在台灣看到網路言論帶風向，只要是「網軍」就一律等同「境外敵對勢力認知作戰」','❌ 錯誤／概念過度簡化','事實查核與資訊戰專家指出，國內商業公關、政黨網軍與境外敵對勢力操弄屬不同層次，認定境外認知作戰需具備行為模式、金流或溯源證據。','查核類別：媒體識讀觀念釐清','https://tfc-taiwan.org.tw/'],
-      ['factcheck','中國短影音平台流傳「台灣超商茶葉蛋一顆漲到台幣 100 元、人民吃不起」','❌ 假訊息／典型誇大認知操作','台灣超商茶葉蛋目前售價約台幣 10–18 元不等，該類短片刻意誇大台灣民生困境以迎合特定受眾偏見，屬典型不實內容。','查核類別：以往統戰與誇大假訊息','https://tfc-taiwan.org.tw/'],
+      // --- ⚖️ 事實查核檔案（全數直連 TFC 單篇查核報告，24 案：6 真 / 18 假）---
+      ['factcheck','網傳「記得帶 UV 燈去投票，可以檢查選票隱形墨水作票」','❌ 假訊息／選務老謠言重製','選票用紙及圈選工具均有法定規格並由各地選委會公開採購，印刷與油墨專家證實隱形墨水手法不切實際，攜帶 UV 燈反可能干擾選務。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/reports/uv-light-invisible-ink-voting-rumor','TFC：網傳「記得帶UV燈去投票，可以檢查選票隱形墨水」？'],
+      ['factcheck','台灣投開票採現場人工公開唱票，登錄計票系統採「封閉網路」與外部實體隔離','✅ 真實／查核屬實','台灣開票全程人工當場唱票、亮票並開放民眾監票，各區公所使用計票專用電腦於封閉網路登錄並須兩人核對一致，沒有電腦程式作票空間。','查核類別：選舉計票制度事實','https://tfc-taiwan.org.tw/fact-check-reports/migration-3847/','TFC：中選會計票系統採封閉網路與人工公開開票查核報告'],
+      ['factcheck','網傳「2026 年 11 月 28 日九合一投票日有 5 項公投案要一起投票」','❌ 錯誤／誇大不實','經 TFC 查核，2026 年 11 月 28 日成案之全國性公投僅有「廢除非核家園」1 案，網傳鞭刑、反廢死等五大公投齊發並非事實。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/reports/1128-referendum-fake-news-nuclear-free-policy','TFC：網傳「11月28日有5項公投案要投票」？'],
+      ['factcheck','依中選會規定，公投「不領票」並不會提高通過門檻，通過與否取決於有效票與總投票權人數','✅ 真實／查核屬實','公投通過須同時達成「有效同意票多於不同意票」且「達投票權人總額四分之一以上」；不領票僅喪失有效票資格，並不會拉高法定門檻。','查核類別：2026 公投制度事實','https://tfc-taiwan.org.tw/election2026/reports/referendum-approval-threshold-valid-votes','TFC：網傳「公投不領票，通過門檻會變高」查核報告'],
+      ['factcheck','網傳影片稱「台北信義區第 808 投開票所把沈伯洋得票劃成蔣萬安，證實作票」','❌ 錯誤／斷章取義','經 TFC 查證，該片僅擷取記票員一時劃錯的片段，未呈現後續現場即時發現並更正的畫面，最終核對票數無誤，並非作票。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/election2026/reports/taipei-polling-station-808-shen-po-yang-votes-assigned-to-chiang-wan-an-corrected','TFC：網傳「台北第808投開票所沈伯洋得票劃成蔣萬安，作票！」？'],
+      ['factcheck','網傳「今年稅收超徵預估破兆，普發現金 2 萬元完全不用舉債」','❌ 錯誤／算法有誤','TFC 查證該說法誤以「原預算案」推算；財政部僅預估中央超徵約 300 至 600 億元，扣除可動用歲計賸餘後普發 2 萬仍須舉債逾 3,800 億元。','查核類別：2026 選舉民生謠言','https://tfc-taiwan.org.tw/election2026/reports/tax-surplus-over-1-trillion-calculation-error-20000-cash-debt','TFC：網傳「今年超徵預估破兆，普發現金2萬不用舉債」？'],
+      ['factcheck','網傳「投票時務必確認選務人員沒有在選票上寫字，否則會變廢票」','❌ 錯誤／挪用美國期中選舉謠言','該傳言原為美國期中選舉期間流傳之英文謠言，轉譯成中文後嫁接至台灣九合一選舉；台灣選務人員不會在選票上寫字。','查核類別：2026 選舉不實消息','https://tfc-taiwan.org.tw/fact-check-reports/us-midterm-election-ballot-marking-rumor/','TFC：網傳「確保選務人員沒有在選票上寫字」是美國期中選舉謠言'],
+      ['factcheck','社群貼文宣稱「私訊免費送限量競選小物，點賣貨便連結下單卻跳出需實名認證」','❌ 100% 假借選舉詐騙','刑事局與 TFC 示警，詐騙集團假借候選人熱門小物提供仿冒店到店假連結，再以「訂單鎖定、網銀轉帳實名認證」盜轉存款。','查核類別：選舉與跨境詐騙','https://tfc-taiwan.org.tw/fact-check-reports/campaign-merchandise-dm-scam/','TFC：競選小物詐騙頻傳，慎防社群「私訊免費送」手法'],
+      ['factcheck','網傳「立法院刪除文化部媒宣預算，讓今年金馬獎補助歸零、宣傳無聲無息」','❌ 錯誤／張冠李戴','文化部本部媒宣費雖被刪除，但金馬獎係透過專案補助委託金馬執委會辦理，近年補助維持約 5,000 萬元並未顯著縮減。','查核類別：公共政策不實消息','https://tfc-taiwan.org.tw/election2026/reports/golden-horse-awards-2026-funding','TFC：網傳「翁曉玲刪文化部媒宣預算，讓今年金馬獎宣傳無聲無息」？'],
+      ['factcheck','網傳圖卡稱「政府砸 2400 億買無人機卻掛零、驗收連兩次不及格」','❌ 錯誤／錯置因果與預算','經 TFC 查核，該筆 2400 億無人機預算最快須待 117 年度總預算始能編列，目前尚未編列執行，與既有測試場或招標案無關。','查核類別：國防政策誤導訊息','https://tfc-taiwan.org.tw/fact-check-reports/2400-billion-drone-budget-not-yet-allocated-misleading-claim/','TFC：2400億無人機預算尚未編列、執行，網傳圖卡引人誤解'],
+      ['factcheck','依中選會規定，投開票所選務人員不得主動詢問領票意願，民眾按動線即可領取公投票','✅ 真實／查核屬實','選務教育訓練明確規定工作人員不得主動詢問、引導或干預投票意願；採「領、領、投」動線，原則上一次發給，若不領再主動聲明即可。','查核類別：2026 選務流程事實','https://tfc-taiwan.org.tw/election2026/reports/referendum-ballot-election-voting-procedure-fact-check','TFC：公投票要自己開口才有？公投票和選舉票應一次發給'],
+      ['factcheck','網傳中國宣傳影片稱「平潭海峽大橋即將直通台灣，搭高鐵 30 分鐘抵達」','❌ 錯誤／中國統戰大外宣','平潭海峽公鐵大橋僅連接福建與平潭島；TFC 比對衛星影像證實平潭東側靠台海域並無任何橋體工程，陸委會亦澄清台灣無此規劃。','查核類別：以往統戰大外宣手法','https://tfc-taiwan.org.tw/fact-check-reports/pingtan-strait-bridge-does-not-connect-to-taiwan/','TFC：網路流傳中國宣傳影片，誇大宣稱平潭海峽大橋將直通台灣'],
+      ['factcheck','境外認知作戰常由內容農場、假帳號、AI 假影片與演算法組成生產線同步散播','✅ 真實／查核屬實','TFC 專題追蹤指出，針對台灣的認知作戰並非單純政治口水，而是結合內容農場、境外假帳號、情緒操弄與 AI 假影片協同散布的系統化操作。','查核類別：統戰認知作戰手法','https://tfc-taiwan.org.tw/cognitive-warfare-ai-china-taiwan/','TFC 專題：看不見的煙硝：一支AI假影片與台灣大腦保衛戰'],
+      ['factcheck','網傳影片稱「國民黨在洛杉磯辦宴會卻現場大唱中共國歌」','❌ 錯誤／張冠李戴海外僑團影片','經 TFC 查核，該兩段影片實為中國在美僑團主辦的孫中山紀念活動，並非中國國民黨主辦，屬刻意張冠李戴的錯誤訊息。','查核類別：認知作戰與分化謠言','https://tfc-taiwan.org.tw/fact-check-reports/overseas-china-rally-falsely-attributed-to-kmt/','TFC：網路謠言張冠李戴，將中國在美僑團主辦的活動錯稱為國民黨主辦'],
+      ['factcheck','網傳「台北車站與中山站隨機傷人凶嫌張文的父母是中國籍配偶」','❌ 錯誤／虛構分化族群謠言','陸委會、台北市府與警方均澄清張嫌父母為台灣人，且張嫌畢業於桃園與雲林本地學校；專家示警此類謠言意圖藉汙名化特定族群激化對立。','查核類別：社會分化不實消息','https://tfc-taiwan.org.tw/fact-check-reports/attacker-chang-wen-parents-not-from-china/','TFC：隨機傷人凶嫌張文的父母並非中國籍配偶'],
+      ['factcheck','網傳「7 月 25 日凱道反毒油集會人潮包圍景福門，台灣所有媒體卻封鎖零報導」','❌ 錯誤／查核不實','實際檢索各大電視台與網路新聞，當日多家主流媒體皆有即時圖文與影音報導，「媒體全面封鎖」屬常見操弄不信任感話術。','查核類別：認知作戰不實敘事','https://tfc-taiwan.org.tw/fact-check-reports/taiwan-july-25-food-safety-rally-media-coverage/','TFC：7月25日凱道反毒油集會多家媒體均有報導'],
+      ['factcheck','網傳公視新聞圖卡宣稱「台南曾文溪口排廢水影像是拿 2024 凱米颱風舊圖造假」','❌ 錯誤／該圖卡本身是 AI 造假','經 TFC 查核，該「闢謠圖卡」實為 AI 生成偽造公視版面；近期曾文溪口確曾出現不明深色水體，並非凱米颱風舊影像。','查核類別：AI 假圖卡事實查核','https://tfc-taiwan.org.tw/fact-check-reports/tainan-wastewater-old-video-ai-card-rumor/','TFC：網傳「台南排廢水是舊影像」圖卡，是以AI生成的錯誤訊息'],
+      ['factcheck','網購交易對方傳來「7-11 賣貨便」連結，下單後顯示交易失敗並要求加 LINE 做「實名認證」','❌ 100% 假賣貨便詐騙','賣貨便官方不會要求輸入身分證字號或聯繫 LINE 客服進行「實名認證」與網銀轉帳，收到不明亂碼網址與 QR Code 請立刻封鎖並撥打 165！','查核類別：跨境與網購詐騙','https://tfc-taiwan.org.tw/fact-check-reports/7-11-sell-scam-steals-personal-data-money/','TFC：假冒「7-11賣貨便」詐騙連結，企圖騙取個資與財產'],
+      ['factcheck','收到署名「台北市中山分局」的 Gmail 郵件通知涉案，加 LINE 繳保釋金竟跳出中國抖音「鑽石充值」頁面','❌ 100% 假檢警跨境詐騙','TFC 實測踢爆該信件冒充中山分局長名義，實際 QR Code 竟導向中國抖音儲值頁；台灣檢警絕不會用 Email 或 LINE 辦案與收保釋金。','查核類別：跨境假檢警詐騙','https://tfc-taiwan.org.tw/fact-check-reports/scam-emails-impersonating-taipei-zhongshan-police/','TFC：網路出現冒充「台北市中山分局」的詐騙信件'],
+      ['factcheck','臉書廣告冒用財經名嘴名義「免費贈送理財書、加 LINE 領飆股明牌」','❌ 100% 假投資詐騙','詐騙集團盜用名人照片以免費贈書、贈課程誘騙加入不明 LINE 群組，再由假老師與暗樁誘導投資捲款潛逃。','查核類別：假投資詐騙訊息','https://tfc-taiwan.org.tw/migration_article_105850_8237/','TFC：【詐騙】投資理財書籍免費送？私訊立即領取？投資詐騙廣告貼文'],
+      ['factcheck','臉書粉專冒充「連鎖藥局」投放一頁式購物廣告，主打貨到付款與限時倒數搶購','❌ 100% 一頁式購物詐騙','該偽冒粉專臨時更名並盜用藥局名義，利用「貨到付款」降低戒心，符合一頁式詐騙誇大療效、商家資訊不透明等典型特徵。','查核類別：一頁式購物詐騙','https://tfc-taiwan.org.tw/fact-check-reports/fake-chain-pharmacy-one-page-cod-scam/','TFC：假冒連鎖藥局的一頁式詐騙，透過貨到付款詐騙民眾'],
+      ['factcheck','台灣事實查核中心、MyGoPen 與 Cofacts 共同發起「維護選舉公平，拒絕 AI 深偽造假」自律公約','✅ 真實／查核屬實','三大查核組織於 2026 年 10 月共同發起「二不二要」自律公約：不製作、不散布惡意政治深偽，若誤傳要立即移除並同等醒目更正。','查核類別：AI 識讀與查核倡議','https://tfc-taiwan.org.tw/election2026/reports/reject-deepfake-election-disinformation-self-regulation-charter','TFC：維護選舉公平，拒絕AI深偽造假｜自律公約'],
+      ['factcheck','網傳影片稱「台中地方法院證實台糖販售致癌物苯駢芘超標的沙拉油」','❌ 錯誤／誤讀法院新聞稿','TFC 查證指出，台糖在交貨驗收前即檢出中聯粗油超標並立即拒收，並未進入產線；市售台糖油品均合格，傳言誤解法院新聞稿。','查核類別：食安民生謠言','https://tfc-taiwan.org.tw/fact-check-reports/false-claim-court-confirmed-taisugar-sold-carcinogen-contaminated-cooking-oil/','TFC：網傳「法院證實台糖販售苯駢芘超標沙拉油」查核報告'],
+      ['factcheck','境外偽造的台灣政府假公文，往往因夾雜「中國公文慣用語」與錯誤蓋章格式而露出破綻','✅ 真實／查核屬實','TFC 查核假冒台灣國防部公文案例時，專家明確指出該類偽造文件常在稱謂、詞彙夾雜中國用語，且關防用印位置完全不符台灣公文體例。','查核類別：統戰假公文辨識事實','https://tfc-taiwan.org.tw/fact-check-reports/migration-9228/','TFC：【錯誤】網傳假冒台灣國防部公文出現中國用語與用印破綻'],
     ];
 
     const ARCHIVE_DB = RAW_ARCHIVE.map((row, idx) => ({
@@ -1311,143 +1389,144 @@
       desc: row[3],
       example: row[4],
       sourceUrl: row[5] || '',
+      sourceTitle: row[6] || '',
     }));
 
     /* ==========================================================================
-       4. 實戰測驗題庫（生活與流行合併題庫 ＋ 短影音專區 ＋ 統一事實查核 24 案）
+       4. 實戰測驗題庫（v7.0 全面聚焦：糾正支語 ＋ 分辨支語 ＋ 互動找碴）
        ========================================================================== */
     const LIFE_TREND_QUESTIONS = [
       {
-        type: 'mcq', tag: '🛒 生活高頻',
-        q: '在台北超商結帳，店員問你「要印出來嗎？」以下哪個說法是「支語」？',
+        type: 'mcq', tag: '🛒 分辨支語（生活）',
+        q: '在台北超商結帳，店員問你明細怎麼處理？以下哪一句夾雜了「支語」必須開單？',
         options: ['發票存載具就好', '幫我印交易明細', '把購物小票給我', '統編打一下謝謝'],
         ans: 2,
         exp: '「小票」是中國對收據與明細的稱呼；台灣習慣說「統一發票、交易明細或收據」。',
         wrongTerm: '小票 → 統一發票／收據'
       },
       {
-        type: 'mcq', tag: '🛒 生活高頻',
-        q: '看到路邊違停或詐騙粉專，台灣人最道地的說法是「檢舉」，那中國大陸常用哪個詞？',
-        options: ['告發', '舉報', '投訴單', '申訴'],
+        type: 'mcq', tag: '🛒 糾正支語（生活）',
+        q: '網友留言「這個詐騙粉專太扯，大家快去『舉報』它！」，請將句中支語糾正成台灣用語！',
+        options: ['大家快去告狀它', '大家快去檢舉它', '大家快去舉證它', '大家快去備案它'],
         ans: 1,
-        exp: '「舉報」為中國高頻用語；台灣不論向警方、1999 或社群平台通報皆習慣說「檢舉」。',
+        exp: '「舉報」為中國常用語；台灣向社群平台、警方或 1999 通報違規一律說「檢舉」。',
         wrongTerm: '舉報 → 檢舉'
       },
       {
-        type: 'mcq', tag: '💻 科技硬體',
-        q: '工程師說「記得先清空瀏覽器『緩存』再重新『調試』」，翻成台灣用語應該是？',
+        type: 'mcq', tag: '💻 糾正支語（科技）',
+        q: '工程師說「記得先清空瀏覽器『緩存』再重新『調試』」，請糾正為道地台灣科技用語！',
         options: ['清空快取、重新除錯', '清空硬碟、重新安裝', '清空記憶體、重新下載', '清空書籤、重新開機'],
         ans: 0,
         exp: '依據 invade.tw/vocabs：緩存＝快取（Cache）、調試＝除錯（Debug）。',
         wrongTerm: '緩存／調試 → 快取／除錯'
       },
       {
-        type: 'mcq', tag: '💻 科技硬體',
-        q: '網路上常看到有人說「我去『油管』看 4K 『高清』『視頻』」，翻成最道地台灣話是？',
-        options: ['我去加油站看電視', '我去 YouTube 看 4K 高畫質影片', '我去臉書看直播', '我去下載壓縮檔'],
+        type: 'mcq', tag: '💻 糾正支語（科技）',
+        q: '朋友傳訊說「我去『油管』看 4K 『高清』『視頻』」，若全部糾正成台灣說法應該是？',
+        options: ['我去加油站看電視', '我去 YouTube 看 4K 高畫質影片', '我去臉書看實況', '我去雲端看壓縮檔'],
         ans: 1,
         exp: '「油管」是中國對 YouTube 的諧音稱呼；高清＝高畫質；視頻＝影片。',
         wrongTerm: '油管／高清／視頻 → YouTube／高畫質／影片'
       },
       {
-        type: 'mcq', tag: '🔥 2024–2026 新流行',
-        q: '近期網路流行語「這首歌直接把我『硬控』了三個小時！」，請問「硬控」是什麼意思？',
-        options: ['手機當機按不動', '強制吸引住目光、讓人停不下來', '電腦硬碟空間滿了', '被老闆強迫加班'],
+        type: 'mcq', tag: '🔥 糾正支語（新流行）',
+        q: '社群貼文寫「這首新歌直接把我『硬控』了三小時！」，若糾正其中支語改用台灣說法，何者最自然？',
+        options: ['這首歌讓我手機當機三小時', '這首歌超洗腦讓我單曲循環三小時', '這首歌讓我硬碟爆滿三小時', '這首歌害我加班三小時'],
         ans: 1,
-        exp: '「硬控」源自中國電競術語「強控技能」，2024 年起爆紅用來形容被某人某事迷到移不開眼。',
-        wrongTerm: '硬控 → 讓人完全移不開眼／超洗腦'
+        exp: '「硬控」是 2024 年起爆紅的中國電競衍生流行語，台灣日常會說「超洗腦、讓人完全移不開眼」。',
+        wrongTerm: '硬控 → 超洗腦／讓人移不開眼'
       },
       {
-        type: 'mcq', tag: '🔥 2024–2026 新流行',
-        q: '「星期一早上的捷運車廂，每個人身上『班味』都好重！」這裡的「班味」指的是？',
-        options: ['便當菜的味道', '上班族揮之不去的疲憊社畜氣息', '公車冷氣的霉味', '學校班級的氣氛'],
+        type: 'mcq', tag: '🔥 糾正支語（新流行）',
+        q: '同事抱怨「週一早上的捷運車廂，每個人『班味』都超重！」，把支語「班味」換成台灣用語最貼切的是？',
+        options: ['便當味超重', '社畜感／上班厭世感超重', '冷氣霉味超重', '早餐店油煙味超重'],
         ans: 1,
-        exp: '「班味」是近期中國年輕上班族爆紅詞，台灣原本多說「社畜感、厭世感」。',
-        wrongTerm: '班味 → 社畜感／上班疲憊感'
+        exp: '「班味」是近期中國年輕上班族流行語，台灣本土說法為「社畜感、上班厭世感」。',
+        wrongTerm: '班味 → 社畜感／上班厭世感'
       },
       {
-        type: 'mcq', tag: '🔥 2024–2026 新流行',
-        q: '「我就這樣『水靈靈地』忘記帶錢包出門了！」這句 2024–2025 網路流行語源自哪裡？',
-        options: ['台灣八點檔台詞', '中國社群轉化韓團發言的爆紅副詞', '香港武俠電影', '台灣 PTT 鄉民原創'],
-        ans: 1,
-        exp: '「水靈靈地」由中國微博／小紅書引爆，形容毫無防備、直白又帶點呆萌地發生某件事。',
-        wrongTerm: '水靈靈地 → 就這樣呆呆地／直接'
-      },
-      {
-        type: 'mcq', tag: '🔥 2024–2026 新流行',
-        q: '以下哪一個是正港「台灣 Threads（脆）」本土新詞，而不是支語？',
+        type: 'mcq', tag: '🔥 分辨支語（新流行）',
+        q: '以下四個近期網路詞彙中，哪一個是正港「台灣 Threads（脆）」本土新詞，絕非支語？',
         options: ['飯搭子', '留友看', '貼臉開大', '那咋了'],
         ans: 1,
-        exp: '「留友看（留給朋友看）」是台灣 Threads 脆友獨創的互動留言文化！其餘皆為中國流行語。',
-        wrongTerm: '留友看 → 台灣 Threads 本土新詞'
+        exp: '「留友看（留給朋友看）」是台灣 Threads 脆友獨創互動詞；飯搭子（飯友）、貼臉開大（當面開酸）、那咋了（啊不然勒）皆為支語。',
+        wrongTerm: '留友看 → 台灣 Threads 本土新詞（請放行）'
       },
       {
-        type: 'mcq', tag: '🔥 2024–2026 新流行',
-        q: '台灣脆友常說「他講那句話真的『好解』喔！」，這代表什麼意思？',
-        options: ['這題數學很好解開', '瞬間冷掉、好解嗨、沒興趣了', '他很會解決問題', '飲料喝起來很解渴'],
-        ans: 1,
-        exp: '「好解」是台灣本土流行語「好解嗨」的縮寫，表示對方的言行讓人瞬間好感度歸零！',
-        wrongTerm: '好解 → 台灣本土新詞（好解嗨）'
+        type: 'mcq', tag: '🔥 分辨支語（新流行）',
+        q: '請分辨以下四個社群流行詞中，哪一個其實是「支語」，而不是台灣本土／Threads 用語？',
+        options: ['好解', '超派', '偷感', '海巡'],
+        ans: 2,
+        exp: '「好解（好解嗨）、超派、海巡」都是道地台灣社群詞；「偷感（害羞低調感）」則是中國小紅書／抖音爆紅支語！',
+        wrongTerm: '偷感 → 支語（台灣可說害羞低調／鬼鬼祟祟感）'
       },
       {
-        type: 'mcq', tag: '⚠️ 同詞異義陷阱',
-        q: '⚠️ 超級陷阱！如果在中國餐廳點了一盤「酸辣土豆絲」，端上來的會是什麼？',
-        options: ['酸辣花生米', '酸辣馬鈴薯絲', '酸辣地瓜簽', '酸辣芋頭絲'],
-        ans: 1,
-        exp: '台灣台語的「土豆」是花生，但中國的「土豆」是指馬鈴薯！兩邊意思完全不同。',
-        wrongTerm: '土豆 → 中國指馬鈴薯，台灣台語指花生'
-      },
-      {
-        type: 'mcq', tag: '⚠️ 同詞異義陷阱',
-        q: '台灣人說「你幫我買珍奶真的好『窩心』喔！」，但在中國北方語境裡「窩心」原本竟是指？',
-        options: ['非常溫暖感動', '受委屈、心裡憋屈難受', '肚子吃太飽', '很會做生意'],
-        ans: 1,
-        exp: '這是經典同詞反義！台灣「窩心」＝貼心溫暖；中國傳統詞義「窩心」卻是心裡憋屈委屈！',
-        wrongTerm: '窩心 → 台灣指溫暖，中國傳統指委屈'
-      },
-      {
-        type: 'mcq', tag: '🛡️ 防誤殺白名單',
-        q: '🚨 支語警察防誤殺考驗！以下四個詞中，哪一個「完全不是支語」，巡邏時絕對不能亂開單？',
-        options: ['小確幸', '質量（指品質）', '充電寶', '反饋'],
+        type: 'mcq', tag: '🔥 糾正支語（新流行）',
+        q: '朋友問「這局打得贏嗎？」你回「包的！」——若把支語「包的」糾正成正港台灣口語，下列何者最適合？',
+        options: ['穩的啦／交給我！', '打包帶走！', '請你吃包子！', '外包處理！'],
         ans: 0,
-        exp: '「小確幸」出自日本作家村上春樹散文，由台灣知名譯者賴明珠翻譯推廣，是正港台灣流行語！',
-        wrongTerm: '小確幸 → 防誤殺！源自日語台灣翻譯'
-      },
-      {
-        type: 'mcq', tag: '🛡️ 防誤殺白名單',
-        q: '🚨 再考一題防誤殺！關於「吐槽」與「買單」，下列敘述何者正確？',
-        options: ['兩者都是 2024 年抖音新造支語', '吐槽源自日語與台語、買單源自粵語，皆非支語', '只有吐槽是支語', '只有買單是支語'],
-        ans: 1,
-        exp: '切勿草木皆兵！吐槽源自日語ツッコミ結合台語「吐臭」，買單源自香港粵語「埋單」，都不是支語。',
-        wrongTerm: '吐槽／買單 → 防誤殺白名單'
-      },
-      {
-        type: 'mcq', tag: '🛒 生活高頻',
-        q: '買零食常看到「魔芋爽」，請問「魔芋」在台灣原本叫什麼？',
-        options: ['芋圓', '蒟蒻', '山藥', '蓮藕'],
-        ans: 1,
-        exp: '台灣受日語影響一律稱為「蒟蒻」，中國大陸則稱為「魔芋」。',
-        wrongTerm: '魔芋 → 蒟蒻'
-      },
-      {
-        type: 'mcq', tag: '🔥 2024–2026 新流行',
-        q: '對方問你「明天報表能準時交嗎？」你回「包的！」意思是？',
-        options: ['包起來帶走', '保證沒問題（穩的啦）', '我要請吃包子', '外包給別人做'],
-        ans: 1,
-        exp: '「包的」是「包在我身上」的中國網路縮寫，台灣口語多說「穩的啦、交給我、沒問題」。',
+        exp: '「包的」是中國網路「包在我身上」的流行縮寫，台灣最自然說法是「穩的啦、沒問題、交給我」。',
         wrongTerm: '包的 → 穩的啦／保證沒問題'
       },
       {
-        type: 'mcq', tag: '💼 職場商務',
-        q: '主管開會說「我們先『對齊』顆粒度，下週再來『複盤』這個『項目』」，翻成台灣職場人話是？',
-        options: ['先排隊站好，下週再下棋', '先確認細部共識，下週再檢討這個專案', '先買新電腦，下週再重灌', '先發年終，下週再聚餐'],
+        type: 'mcq', tag: '🔥 糾正支語（新流行）',
+        q: '長文底下有人留言「求好心人給個『省流』版，不然看『噴子』吵架好累」，糾正這兩處支語應改為？',
+        options: ['求個省電版，別看機器人吵架', '求個懶人包，別看酸民吵架', '求個免費版，別看小編吵架', '求個濃縮版，別看路人吵架'],
         ans: 1,
-        exp: '對齊＝對焦共識；顆粒度＝細節精細度；複盤＝檢討回顧；項目＝專案。',
+        exp: '「省流（節省流量）」在台灣一律稱「懶人包」；「噴子」在台灣稱「酸民」。',
+        wrongTerm: '省流／噴子 → 懶人包／酸民'
+      },
+      {
+        type: 'mcq', tag: '⚠️ 分辨陷阱（同詞異義）',
+        q: '⚠️ 同詞異義大考驗！以下哪一句話在「台灣語境」與「中國語境」的意思完全相反？',
+        options: ['你幫我買珍奶真的好「窩心」喔', '今天天氣真舒服', '這家店排隊排好長', '我要點一杯微糖微冰'],
+        ans: 0,
+        exp: '台灣說「好窩心」是讚美貼心溫暖；但中國傳統詞義「窩心」卻是指心裡憋屈委屈！',
+        wrongTerm: '窩心 → 台灣指貼心溫暖，中國傳統指委屈'
+      },
+      {
+        type: 'mcq', tag: '⚠️ 糾正支語（飲食）',
+        q: '菜單寫著「西紅柿炒蛋、酸辣土豆絲、魔芋涼麵」，若全面翻成台灣人一眼看懂的菜單應該是？',
+        options: ['紅蘿蔔炒蛋、酸辣花生絲、芋頭涼麵', '番茄炒蛋、酸辣馬鈴薯絲、蒟蒻涼麵', '甜椒炒蛋、酸辣地瓜絲、山藥涼麵', '番茄炒蛋、酸辣花生絲、芋圓涼麵'],
+        ans: 1,
+        exp: '西紅柿＝番茄、中國土豆＝馬鈴薯（台灣台語土豆才是花生）、魔芋＝蒟蒻！',
+        wrongTerm: '西紅柿／土豆／魔芋 → 番茄／馬鈴薯／蒟蒻'
+      },
+      {
+        type: 'mcq', tag: '🛡️ 分辨白名單（防誤殺）',
+        q: '🚨 支語警察防誤殺測試！以下四個詞中，哪一個「完全不是支語」，巡邏時必須放行？',
+        options: ['小確幸', '質量（指品質）', '充電寶', '反饋'],
+        ans: 0,
+        exp: '「小確幸」源自日本作家村上春樹散文，由台灣譯者賴明珠翻譯推廣，絕非支語！其餘皆為支語。',
+        wrongTerm: '小確幸 → 防誤殺！源自日語台灣翻譯'
+      },
+      {
+        type: 'mcq', tag: '🛡️ 分辨白名單（防誤殺）',
+        q: '🚨 再考一題防誤殺！以下四個詞彙中，哪一組「全部都不是支語」，切勿誤開紅單？',
+        options: ['吐槽、買單、CP值、霸凌', '吐槽、小票、優盤、舉報', '買單、內存、抓手、打車', 'CP值、視頻、空調、緩存'],
+        ans: 0,
+        exp: '吐槽（日語＋台語）、買單（粵語）、CP值（台灣特有縮寫）、霸凌（台灣標準音譯）全都是非支語白名單！',
+        wrongTerm: '吐槽／買單／CP值／霸凌 → 皆為防誤殺白名單'
+      },
+      {
+        type: 'mcq', tag: '💼 糾正支語（職場）',
+        q: '主管開會說「我們先『對齊』顆粒度，下週再來『複盤』這個『項目』」，請糾正成台灣職場說法！',
+        options: ['先排隊站好，下週再下棋', '先對焦細節共識，下週再檢討這個專案', '先買新電腦，下週再重灌', '先領年終，下週再聚餐'],
+        ans: 1,
+        exp: '對齊＝對焦共識；顆粒度＝精細度；複盤＝檢討回顧；項目＝專案（Project）。',
         wrongTerm: '對齊／複盤／項目 → 對焦／檢討／專案'
       },
       {
-        type: 'spot', tag: '🕵️ 互動找碴（生活公告）',
-        q: '請點擊以下超商公告中暗藏的 2 個「支語」詞組，抓完按下舉報！',
+        type: 'mcq', tag: '🛒 分辨支語（生活）',
+        q: '以下四句日常對話中，哪一句「100% 是道地台灣用語」，完全沒有夾雜支語？',
+        options: ['出門忘記帶充電寶，等等去超商租', '請給我一支十字螺絲起子跟兩個 OK 繃', '幫我把這罐控油洗髮水放進塑料袋', '太晚了別搭公交車，直接打車回家吧'],
+        ans: 1,
+        exp: '螺絲起子（非螺絲批）與 OK 繃（非創可貼）皆為道地台灣說法！其餘分別夾雜充電寶、洗髮水／塑料袋、公交車／打車。',
+        wrongTerm: '充電寶／洗髮水／塑料袋／公交車／打車 → 皆為支語'
+      },
+      {
+        type: 'spot', tag: '🕵️ 互動找碴（超商公告）',
+        q: '請點選以下超商公告中暗藏的 2 個「支語」詞組，抓出來後按下檢舉！',
         tokens: [
           { t: '結帳後請核對', bad: false },
           { t: '小票', bad: true, tw: '發票／明細' },
@@ -1460,7 +1539,7 @@
       },
       {
         type: 'spot', tag: '🕵️ 互動找碴（科技報修）',
-        q: '請抓出以下報修對話中暗藏的 2 個「支語」詞組！',
+        q: '請揪出以下報修對話中暗藏的 2 個「支語」詞組並檢舉！',
         tokens: [
           { t: '我的筆電', bad: false },
           { t: '屏幕', bad: true, tw: '螢幕' },
@@ -1471,92 +1550,126 @@
         exp: '台灣稱「螢幕」與「滑鼠」，不說「屏幕」與「鼠標」。',
         wrongTerm: '找碴：屏幕→螢幕、鼠標→滑鼠'
       },
+      {
+        type: 'spot', tag: '🕵️ 互動找碴（租屋與外送）',
+        q: '請揪出以下日常對話中暗藏的 2 個「支語」詞組並檢舉！',
+        tokens: [
+          { t: '我們這個', bad: false },
+          { t: '小區', bad: true, tw: '社區' },
+          { t: '半夜叫', bad: false },
+          { t: '外賣', bad: true, tw: '外送' },
+          { t: '超方便，警衛還會幫忙收！', bad: false }
+        ],
+        exp: '台灣住宅聚落稱「社區」，點熊貓或 Uber Eats 一律稱「叫外送」。',
+        wrongTerm: '找碴：小區→社區、外賣→外送'
+      },
+      {
+        type: 'spot', tag: '🕵️ 互動找碴（軟體操作）',
+        q: '請揪出以下電腦教學中暗藏的 2 個「支語」詞組並檢舉！',
+        tokens: [
+          { t: '如果這個', bad: false },
+          { t: '軟件', bad: true, tw: '軟體' },
+          { t: '跑太慢，請先恢復', bad: false },
+          { t: '默認', bad: true, tw: '預設' },
+          { t: '設定再重新開啟。', bad: false }
+        ],
+        exp: '台灣稱「軟體」與「預設（Default）」，不說「軟件」與「默認」。',
+        wrongTerm: '找碴：軟件→軟體、默認→預設'
+      },
     ];
 
     const SHORTVIDEO_QUESTIONS = [
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '直播主激動大喊「家人們誰懂啊！今天虧本賣！」這句話最核心的語境與台灣說法是？',
-        options: ['真的在跟自己爸媽直播', '營造熟人親切感催單，台灣常說「各位朋友看過來」', '這是房地產術語', '這是台灣電視購物原創詞'],
-        ans: 1,
-        exp: '「家人們」是中國直播帶貨用來拉近距離、降低戒心的經典話術，台灣實況主多稱觀眾、各位朋友或乾爹。',
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '直播主大喊「『家人們』誰懂啊！今天虧本賣！」，若糾正成台灣拍賣直播常見稱呼，何者最道地？',
+        options: ['各位觀眾朋友／粉粉們看過來！', '親愛的父母親看過來！', '各位戶長看過來！', '各位族譜親戚看過來！'],
+        ans: 0,
+        exp: '「家人們」是中國直播帶貨用來拉近距離催單的話術，台灣直播主通常稱「各位朋友、觀眾、粉粉們」。',
         wrongTerm: '家人們 → 各位觀眾／朋友們'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '遊戲直播彈幕狂刷「666666」，請問「666」的由來與意思是什麼？',
-        options: ['代表六點準時下播', '中國網路「溜（技術很猛、神操作）」的諧音', '代表罵人很爛', '台灣 PTT 早期數字密碼'],
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '遊戲實況聊天室狂刷「這波操作太『666』，感謝『榜一大哥』！」，糾正成台灣實況圈慣用語是？',
+        options: ['這波操作六點下班，感謝里長伯', '這波操作超猛／太神啦，感謝最大乾爹／斗內王', '這波操作很糟糕，感謝管委會', '這波操作太慢了，感謝班長'],
         ans: 1,
-        exp: '「666」源自中國口語「溜（厲害、順暢）」諧音，台灣實況圈原本習慣刷「87、神操作、太猛啦、777」。',
-        wrongTerm: '666 → 超猛／神操作'
+        exp: '「666」是中國「溜（厲害）」諧音，台灣實況多刷「太神啦、超猛」；「榜一大哥」在台灣常稱「乾爹、斗內王」。',
+        wrongTerm: '666／榜一大哥 → 超猛神操作／最大乾爹'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '電影解說短影音最愛用的 AI 機械音開場白「注意看，這個男人太狠了」，片中男主角常被統稱叫什麼？',
-        options: ['小明與小華', '小帥與小美', '志明與春嬌', '阿明與阿花'],
-        ans: 1,
-        exp: '中國短影音解說為了省去唸外國人名的麻煩，幾乎把所有電影男女主角通稱「小帥、小美、大壯」。',
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '電影解說短片常用 AI 語音說「『小帥』為了救『小美』拚了命」，若改回台灣正常影評說法應稱？',
+        options: ['男主角與女主角（或直接稱角色名）', '小明與小華', '志明與春嬌', '阿明與阿花'],
+        ans: 0,
+        exp: '中國短影音解說為省去唸外國人名，把男女主角通稱「小帥、小美」，台灣影評習慣直稱男主角、女主角或片中角色名。',
         wrongTerm: '小帥／小美 → 男主角／女主角'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '影片結尾常聽到「喜歡的話記得『一鍵三連』喔！」，台灣 YouTuber 通常怎麼說？',
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '創作者片尾說「喜歡的話記得『一鍵三連』喔！」，台灣 YouTuber 最經典的本土說法是？',
         options: ['按讚、訂閱、開啟小鈴鐺', '轉帳、匯款、加好友', '檢舉、封鎖、取消追蹤', '截圖、列印、護貝'],
         ans: 0,
-        exp: '「一鍵三連」源自中國 B 站（長按同時按讚、投幣、收藏）；台灣 YT 經典口號是「按讚、訂閱、開啟小鈴鐺」。',
+        exp: '「一鍵三連」源自中國 B 站（按讚、投幣、收藏）；台灣 YT 經典說法是「按讚、訂閱、開啟小鈴鐺」。',
         wrongTerm: '一鍵三連 → 按讚訂閱開啟小鈴鐺'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '小紅書與抖音美妝文說「被這支口紅『種草』了，但看另一篇評測說很乾立刻『拔草』」，翻成台灣說法是？',
-        options: ['去露營又除草', '被生火燒到、後來被滅火', '買回來種花', '退貨重買'],
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '美妝開箱寫「被這支口紅『種草』了，但看實測太乾立刻『拔草』」，請糾正為台灣 PTT／Dcard 慣用語！',
+        options: ['去露營又除草', '被生火燒到、後來被滅火', '買回來種盆栽', '先結帳再退貨'],
         ans: 1,
-        exp: '種草＝生火／被燒到；拔草＝滅火。台灣 PTT 美妝版與 Dcard 長期使用「生火／滅火」。',
+        exp: '種草＝生火／被燒到；拔草＝滅火。台灣美妝板與 Dcard 長期使用「生火／滅火」。',
         wrongTerm: '種草／拔草 → 生火／滅火'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '直播主一直喊「感謝『榜一大哥』送的大火箭！」，請問台灣直播圈更常怎麼稱呼大額贊助者？',
-        options: ['乾爹／斗內王', '里長伯', '管委會主委', '班長'],
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '「『老鐵』們雙擊螢幕，『三二一上連結』！」若改寫成道地台灣直播主口播，何者最貼切？',
+        options: ['各位麻吉幫忙按個讚，倒數開賣連結放下方囉！', '回收鐵廠的朋友看過來，發送網址！', '高鐵司機請注意，準備發車！', '健身舉鐵同好，點進來買器材！'],
         ans: 0,
-        exp: '「榜一大哥」指直播間打賞榜第一名；台灣實況圈多稱「乾爹、抖內（Donate）大哥」。',
-        wrongTerm: '榜一大哥 → 最大乾爹／斗內王'
+        exp: '「老鐵」源自中國東北話（死黨兄弟），台灣說「各位麻吉、朋友」；「上連結」可說「下單連結放下方」。',
+        wrongTerm: '老鐵／上連結 → 麻吉朋友／下單連結在此'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '「老鐵們雙擊螢幕，三二一上連結！」這裡的「老鐵」源自哪裡？',
-        options: ['回收舊鐵的商人', '中國東北方言「鐵哥們（死黨、兄弟）」', '高鐵老司機', '健身舉鐵同好'],
-        ans: 1,
-        exp: '「老鐵」源自中國東北話，形容關係像鐵一樣硬的好哥們，隨快手與抖音直播普及。',
-        wrongTerm: '老鐵 → 兄弟／麻吉／死黨'
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '短影音留言寫「這支教學全是『滿滿乾貨』，『集美』們快收藏」，請將兩處支語糾正成台灣用語！',
+        options: ['全是超實用重點，姊妹們快收藏', '全是南北貨乾糧，市集們快來買', '全是沒水份的食物，美女們快吃', '全是廢話，網友們快檢舉'],
+        ans: 0,
+        exp: '「乾貨」在中國短影音指「實用重點、全是精華」；「集美」是「姐妹」諧音，台灣直接說「姊妹們」。',
+        wrongTerm: '滿滿乾貨／集美 → 超實用重點／姊妹們'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '短影音評論區寫「這部教程全是『滿滿乾貨』，『集美』們快收藏」，其中「集美」是指？',
-        options: ['收集美食', '姊妹們（中國網路諧音）', '美麗的市集', '美妝集合店'],
-        ans: 1,
-        exp: '「集美」源自中國網紅口誤把「姐妹」唸成「集美」後爆紅；「乾貨」則指實用重點。',
-        wrongTerm: '集美／乾貨 → 姊妹們／實用重點'
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '留言區看到「『尊嘟假嘟』？這家店竟是『水軍』洗好評，徹底『塌房』了！」，糾正成台灣用語應為？',
+        options: ['真假？這家店竟是網軍洗評價，徹底翻車了！', '真的假的？這家店竟被淹水，房子倒了！', '嘟嘴裝可愛？這家店竟有海軍來吃！', '假消息？這家店準備重新裝潢！'],
+        ans: 0,
+        exp: '尊嘟假嘟＝真假；水軍＝網軍；塌房＝翻車／人設崩壞／炎上！',
+        wrongTerm: '尊嘟假嘟／水軍／塌房 → 真假／網軍／翻車'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '留言區看到「尊嘟假嘟？這家店居然是水軍刷出來的好評，根本塌房了！」，其中「塌房」在台灣常說？',
-        options: ['地震房子倒了', '翻車／人設崩壞／炎上', '裝潢延期', '打折促銷'],
-        ans: 1,
-        exp: '「塌房」源自中國飯圈指偶像出醜聞讓粉絲「房子塌了」，台灣社群多說「翻車、人設崩壞、炎上」。',
-        wrongTerm: '塌房 → 翻車／人設崩壞'
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '想稱讚夜市地瓜球超好吃，若要避免使用支語「YYDS」與「絕絕子」，台灣人最自然會怎麼誇？',
+        options: ['夜市地瓜球根本封神、頂爆了！', '夜市地瓜球真的栓 Q 了！', '夜市地瓜球太避雷了！', '夜市地瓜球讓我好解！'],
+        ans: 0,
+        exp: '「YYDS（永遠的神拼音縮寫）」與「絕絕子」皆為中國網路流行詞，台灣口語常說「封神、頂爆、神級好吃」。',
+        wrongTerm: 'YYDS／絕絕子 → 封神／頂爆／神級'
       },
       {
-        type: 'mcq', tag: '🎬 短影音話術',
-        q: '「夜市地瓜球 YYDS！」請問網路縮寫「YYDS」代表什麼？',
-        options: ['永遠的省錢', '永遠的神（漢語拼音縮寫）', '一定要試試', '夜夜都想吃'],
-        ans: 1,
-        exp: '「YYDS」是漢語拼音「Yong Yuan De Shen（永遠的神）」首字母縮寫，台灣慣用「封神、超頂」。',
-        wrongTerm: 'YYDS → 封神／神級超頂'
+        type: 'mcq', tag: '🎬 分辨短影音支語',
+        q: '以下四句實況與社群用語中，哪一句「完全沒有使用支語」？',
+        options: ['別在聊天室一直刷屏洗版啦！', '這張截圖直接實錘，吃瓜群眾快來！', '今天晚上要跟朋友開雙人連線聊天！', '追蹤這位美食博主絕對不會踩雷！'],
+        ans: 2,
+        exp: '台灣說「開雙人連線」（中國說連麥）。其餘分別夾雜「刷屏（洗版）、實錘／吃瓜（鐵證／看戲）、博主（部落客／創作者）」。',
+        wrongTerm: '刷屏／實錘／吃瓜／博主 → 洗版／鐵證／看戲／創作者'
+      },
+      {
+        type: 'mcq', tag: '🎬 糾正短影音支語',
+        q: '朋友氣噗噗說「看對手留言害我直接『破防』，但我這局還是輕鬆『拿捏』！」，改為台灣口語是？',
+        options: ['害我直接心態炸裂，但我這局還是穩穩搞定！', '害我防毒軟體中毒，但我去按摩捏肩！', '害我房子倒了，但我把東西拿走！', '害我感冒發燒，但我捏了橡皮擦！'],
+        ans: 0,
+        exp: '「破防」在台灣多說「崩潰、心態炸裂」；「拿捏」台灣習慣說「輕鬆搞定、吃死死」。',
+        wrongTerm: '破防／拿捏 → 心態炸裂／輕鬆搞定'
       },
       {
         type: 'spot', tag: '🕵️ 互動找碴（直播帶貨腳本）',
-        q: '請抓出以下帶貨直播腳本中暗藏的 2 個中國短影音話術！',
+        q: '請揪出以下帶貨直播腳本中暗藏的 2 個中國短影音話術並檢舉！',
         tokens: [
           { t: '歡迎進來的', bad: false },
           { t: '家人們', bad: true, tw: '各位朋友' },
@@ -1564,12 +1677,12 @@
           { t: '三二一上連結', bad: true, tw: '準備開搶下單囉' },
           { t: '！', bad: false }
         ],
-        exp: '「家人們」與「三二一上連結」是最經典的中國直播帶貨話術！',
+        exp: '「家人們」與「三二一上連結」是最典型的中國直播帶貨話術！',
         wrongTerm: '找碴：家人們、三二一上連結'
       },
       {
-        type: 'spot', tag: '🕵️ 互動找碴（短影音評論區）',
-        q: '請抓出以下留言中暗藏的 2 個短影音支語！',
+        type: 'spot', tag: '🕵️ 互動找碴（短影音留言區）',
+        q: '請揪出以下短影音留言中暗藏的 2 個支語並檢舉！',
         tokens: [
           { t: '這支開箱影片真的', bad: false },
           { t: '種草', bad: true, tw: '生火／超燒' },
@@ -1580,23 +1693,37 @@
         exp: '台灣說法是「被燒到／生火」與「按讚訂閱加分享」。',
         wrongTerm: '找碴：種草→生火、一鍵三連→按讚訂閱分享'
       },
+      {
+        type: 'spot', tag: '🕵️ 互動找碴（吃瓜八卦串）',
+        q: '請揪出以下八卦貼文中暗藏的 2 個短影音支語並檢舉！',
+        tokens: [
+          { t: '那個百萬', bad: false },
+          { t: '博主', bad: true, tw: '創作者／YouTuber' },
+          { t: '昨晚徹底', bad: false },
+          { t: '塌房', bad: true, tw: '翻車／人設崩壞' },
+          { t: '，留言區整個炸鍋啦！', bad: false }
+        ],
+        exp: '台灣稱「創作者／部落客／YouTuber」與「翻車／人設崩壞／炎上」。',
+        wrongTerm: '找碴：博主→創作者、塌房→翻車'
+      },
     ];
 
-    // 從 ARCHIVE_DB 的 factcheck 自動轉成 24 題真假大判官題目（確保 100% 一致與附 TFC 來源）
+    // 從 ARCHIVE_DB 的 factcheck 自動轉成 24 題真假大判官題目（全數直連 TFC 單篇查核報告）
     const FACTCHECK_QUESTIONS = ARCHIVE_DB.filter(x => x.cat === 'factcheck').map(item => ({
       type: 'tf',
       tag: `⚖️ 事實查核｜${item.example.replace('查核類別：', '')}`,
-      q: '請支語警察兼任大判官裁決：這則網傳訊息／說法是「真實」還是「假訊息／誤導」？',
+      q: '請支語警察兼任大判官裁決：這則網傳訊息／說法是「真實」還是「假訊息／錯誤詐騙」？',
       evidence: item.term,
       ans: item.tw.startsWith('✅'),
       verdictLabel: item.tw,
       exp: item.desc,
       sourceUrl: item.sourceUrl,
+      sourceTitle: item.sourceTitle,
       wrongTerm: `${item.term} → ${item.tw}`
     }));
 
     /* ==========================================================================
-       5. 全域狀態與視圖切換
+       5. 全域狀態、個人紀錄與視圖切換
        ========================================================================== */
     let currentView = 'home';
     let lastPlayedMode = 'mixed';
@@ -1644,6 +1771,15 @@
       return a;
     }
 
+    function updateNavActive(viewName) {
+      ['home', 'short-hub', 'archive'].forEach(key => {
+        const btn = document.getElementById(`nav-btn-${key}`);
+        if (!btn) return;
+        if (viewName === key) btn.classList.add('nav-btn-active');
+        else btn.classList.remove('nav-btn-active');
+      });
+    }
+
     function switchView(viewName) {
       if (currentView === 'arcade' && viewName !== 'arcade') {
         clearInterval(arcadeTimer);
@@ -1653,12 +1789,35 @@
       document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
       const target = document.getElementById(`view-${viewName}`);
       if (target) target.classList.add('active');
+      updateNavActive(viewName);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       playSound('radar');
 
       if (viewName === 'short-hub') {
         renderShortWall();
       }
+    }
+
+    function loadDashboardStats() {
+      try {
+        const runs = Number(localStorage.getItem('tw_vp_runs') || 0);
+        const bestAcc = Number(localStorage.getItem('tw_vp_best_acc') || 0);
+        const arcadeBest = Number(localStorage.getItem('tw_vocab_arcade_best') || 0);
+        document.getElementById('stat-runs').textContent = runs;
+        document.getElementById('stat-best-acc').textContent = bestAcc;
+        document.getElementById('stat-arcade-best').textContent = arcadeBest;
+        document.getElementById('home-arcade-best').textContent = arcadeBest;
+      } catch (e) {}
+    }
+
+    function saveRunStats(acc) {
+      try {
+        const runs = Number(localStorage.getItem('tw_vp_runs') || 0) + 1;
+        const bestAcc = Math.max(Number(localStorage.getItem('tw_vp_best_acc') || 0), acc);
+        localStorage.setItem('tw_vp_runs', String(runs));
+        localStorage.setItem('tw_vp_best_acc', String(bestAcc));
+        loadDashboardStats();
+      } catch (e) {}
     }
 
     /* ==========================================================================
@@ -1750,16 +1909,17 @@
       if (shortConvertedSet.has(id)) shortConvertedSet.delete(id);
       else shortConvertedSet.add(id);
       playSound('radar');
-      renderShortWall();
+      if (currentView === 'short-hub') renderShortWall();
+      if (currentView === 'archive') renderArchive();
     }
 
     /* ==========================================================================
-       8. 測驗引擎（MCQ / 事實查核真假判官 TF / 互動找碴 Spot）
+       8. 測驗引擎（MCQ 糾正分辨 / 事實查核真假判官 TF / 互動找碴 Spot）
        ========================================================================== */
     const MODE_TITLES = {
       mixed: '🚔 綜合執勤測驗',
       life_trend: '🛒 生活與流行支語特搜',
-      shortvideo: '🎬 短影音＆直播話術拆解',
+      shortvideo: '🎬 短影音＆直播話術糾正',
       factcheck: '⚖️ 事實查核真假大判官',
       arcade: '⚡ 60 秒極限執法',
     };
@@ -1781,7 +1941,6 @@
       } else if (mode === 'factcheck') {
         quizQueue = shuffle(FACTCHECK_QUESTIONS).slice(0, 15);
       } else {
-        // mixed: 15 題跨類別精選
         const p1 = shuffle(LIFE_TREND_QUESTIONS).slice(0, 6);
         const p2 = shuffle(SHORTVIDEO_QUESTIONS).slice(0, 4);
         const p3 = shuffle(FACTCHECK_QUESTIONS).slice(0, 5);
@@ -1810,7 +1969,6 @@
       spotSelected = new Set();
       const q = quizQueue[quizIndex];
 
-      // 更新頂部狀態
       document.getElementById('quiz-progress-text').textContent = `${quizIndex + 1} / ${quizQueue.length}`;
       document.getElementById('quiz-score').textContent = quizScore;
       document.getElementById('quiz-progress-bar').style.width = `${(quizIndex / quizQueue.length) * 100}%`;
@@ -1822,13 +1980,12 @@
         comboBadge.classList.add('hidden');
       }
 
-      setOfficerUI('quiz-officer-slot', 'idle', 'quiz-officer-quote', '「仔細檢視線索與語源，準備作出專業裁決！」');
+      setOfficerUI('quiz-officer-slot', 'idle', 'quiz-officer-quote', '「仔細辨別支語與台灣本土用語，作出精準裁決！」');
       document.getElementById('quiz-stamp').classList.add('hidden');
       document.getElementById('quiz-feedback').classList.add('hidden');
       document.getElementById('quiz-tag').textContent = q.tag;
       document.getElementById('quiz-question').textContent = q.q;
 
-      // 證物卡
       const evEl = document.getElementById('quiz-evidence');
       if (q.evidence) {
         evEl.innerHTML = `<div class="font-mono text-[11px] font-black text-vermilion mb-1">📄 查核證物／網傳說法</div><div class="font-serif font-bold text-base sm:text-lg text-ink">「${q.evidence}」</div>`;
@@ -1866,7 +2023,10 @@
       } else if (q.type === 'spot') {
         const badCount = q.tokens.filter(t => t.bad).length;
         optArea.innerHTML = `
-          <div class="mb-3 text-xs font-black text-vermilion">💡 提示：請點擊句子中暗藏的 ${badCount} 個支語詞組，再按下方舉報！</div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-black text-vermilion">💡 請點選句子中暗藏的 ${badCount} 個支語詞組，再按下方檢舉！</span>
+            <span id="spot-counter" class="font-mono text-xs font-black bg-ink text-alertYellow px-2.5 py-0.5 rounded-full">已選取 0 / ${badCount}</span>
+          </div>
           <div class="p-4 sm:p-5 rounded-2xl comic-border bg-paper flex flex-wrap items-center gap-1.5 text-lg sm:text-xl font-bold leading-loose mb-4">
             ${q.tokens.map((tk, idx) => `
               <button id="spot-tk-${idx}" onclick="toggleSpotToken(${idx})" class="px-2.5 py-1 rounded-lg border-2 border-transparent hover:bg-amber-200 transition cursor-pointer">
@@ -1906,7 +2066,7 @@
         ok ? (isWhitelist ? '放行友軍' : '精準開單') : (isWhitelist ? '誤殺友軍' : '漏網支語'),
         ok ? 'text-emeraldTW' : 'text-vermilion',
         `<p class="text-sm text-ink leading-relaxed"><strong>💡 解析：</strong>${q.exp}</p>`,
-        ok ? null : { title: q.wrongTerm, detail: q.exp, url: '' },
+        ok ? null : { title: q.wrongTerm, detail: q.exp, url: '', sourceTitle: '' },
         !ok && isWhitelist ? 'oops' : (ok ? 'approve' : 'alert')
       );
     }
@@ -1925,9 +2085,12 @@
       if (!q.ans && tBtn) tBtn.classList.add('opacity-40');
 
       const sourceBox = q.sourceUrl
-        ? `<div class="mt-3 p-3 rounded-xl comic-border bg-emerald-50 flex flex-wrap items-center justify-between gap-2">
-             <span class="text-xs font-black text-emeraldTW">🔍 查核來源：台灣事實查核中心（TFC）</span>
-             <a href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1 rounded-lg bg-emeraldTW text-white text-xs font-black hover:brightness-110 transition">前往 TFC 查證 ↗</a>
+        ? `<div class="mt-3 p-3.5 rounded-xl comic-border bg-emerald-50 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+             <div class="min-w-0">
+               <div class="text-[11px] font-mono font-black text-emeraldTW">🔍 台灣事實查核中心（TFC）官方單篇報告</div>
+               <div class="text-xs font-bold text-ink truncate">${q.sourceTitle || '前往查閱本案完整查核報告'}</div>
+             </div>
+             <a href="${q.sourceUrl}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-center px-3.5 py-1.5 rounded-lg bg-emeraldTW text-white text-xs font-black hover:brightness-110 transition shadow-hardSm">閱讀 TFC 原文 ↗</a>
            </div>`
         : '';
 
@@ -1937,7 +2100,7 @@
         ok ? 'text-emeraldTW' : 'text-vermilion',
         `<div class="font-black text-sm mb-1 ${q.ans ? 'text-emeraldTW' : 'text-vermilion'}">⚖️ 官方判定：${q.verdictLabel}</div>
          <p class="text-sm text-ink leading-relaxed">${q.exp}</p>${sourceBox}`,
-        ok ? null : { title: q.wrongTerm, detail: q.exp, url: q.sourceUrl },
+        ok ? null : { title: q.wrongTerm, detail: q.exp, url: q.sourceUrl, sourceTitle: q.sourceTitle },
         ok ? 'approve' : 'alert'
       );
     }
@@ -1953,6 +2116,12 @@
       } else {
         spotSelected.add(idx);
         el.className = 'px-2.5 py-1 rounded-lg border-2 border-vermilion bg-red-100 text-vermilion font-black transition cursor-pointer';
+      }
+      const q = quizQueue[quizIndex];
+      const badCount = q.tokens.filter(t => t.bad).length;
+      const counterEl = document.getElementById('spot-counter');
+      if (counterEl) {
+        counterEl.textContent = `已選取 ${spotSelected.size} / ${badCount}`;
       }
     }
 
@@ -1990,7 +2159,7 @@
            <div class="text-xs font-black text-emeraldTW mb-1">🇹🇼 道地台灣修正版：</div>${twSentence}
          </div>
          <p class="text-sm text-ink leading-relaxed"><strong>💡 解析：</strong>${q.exp}</p>`,
-        ok ? null : { title: q.wrongTerm, detail: q.exp, url: '' },
+        ok ? null : { title: q.wrongTerm, detail: q.exp, url: '', sourceTitle: '' },
         ok ? 'approve' : 'alert'
       );
     }
@@ -2027,7 +2196,7 @@
       fb.innerHTML = `
         <div class="space-y-3">
           <div class="font-black text-base ${isCorrect ? 'text-emeraldTW' : 'text-vermilion'}">
-            ${isCorrect ? '✅ 執法命中！積分入帳！' : '❌ 判斷失誤！已列入紅單覆盤清單！'}
+            ${isCorrect ? '✅ 執法命中！積分入帳！' : '❌ 判斷失誤！已列入紅單檢討清單！'}
           </div>
           ${detailHTML}
           <button id="quiz-next-btn" onclick="nextQuestion()" class="w-full py-3.5 rounded-xl comic-border-3 bg-ink hover:bg-zinc-800 text-alertYellow font-black text-base shadow-hard cursor-pointer">
@@ -2058,14 +2227,12 @@
       arcadeMaxCombo = 0;
       arcadeWrongs = [];
 
-      // 建立街機詞池（支語 vs 台灣/白名單）
       const cnItems = ARCHIVE_DB
         .filter(x => ['daily', 'tech', 'shortvideo', 'trend', 'work'].includes(x.cat))
         .map(x => ({ word: x.term, isCN: true, tw: x.tw, example: x.desc }));
       const twItems = ARCHIVE_DB
         .filter(x => ['whitelist', 'threads'].includes(x.cat))
         .map(x => ({ word: x.term, isCN: false, tw: x.tw, example: x.desc }));
-      // 補一些經典台灣正港詞保持 1:1 節奏
       const extraTW = [
         { word: '行動電源', isCN: false, tw: '正港台灣用語', example: '出門必帶的行充，中國稱充電寶。' },
         { word: '滑鼠', isCN: false, tw: '正港台灣用語', example: '台灣標準科技用語，中國稱鼠標。' },
@@ -2115,9 +2282,7 @@
       }
       arcadeCurrent = arcadePool.pop();
       document.getElementById('arcade-word').textContent = arcadeCurrent.word;
-      document.getElementById('arcade-example').textContent = arcadeCurrent.isCN
-        ? '提示：請判斷此詞是否屬於中國大陸用語（支語）？'
-        : '提示：請判斷此詞是否應開單舉發，還是放行？';
+      document.getElementById('arcade-example').textContent = '請快速判斷：此詞應該開單舉發（支語），還是放行（台灣／白名單）？';
     }
 
     function handleArcadeChoice(userSaysCN) {
@@ -2138,9 +2303,10 @@
         arcadeHearts--;
         playSound('wrong');
         arcadeWrongs.push({
-          title: `${arcadeCurrent.word}（${arcadeCurrent.isCN ? '應開單：支語' : '應放行：台灣/白名單'}）`,
+          title: `${arcadeCurrent.word}（${arcadeCurrent.isCN ? '應開單：支語' : '應放行：台灣／白名單'}）`,
           detail: `${arcadeCurrent.tw}｜${arcadeCurrent.example}`,
-          url: ''
+          url: '',
+          sourceTitle: ''
         });
         flashEl.innerHTML = `<div class="stamp-badge text-vermilion bg-card px-2.5 py-1 rounded font-black text-sm">❌ 失誤</div>`;
       }
@@ -2169,7 +2335,7 @@
         const best = Number(localStorage.getItem('tw_vocab_arcade_best') || 0);
         if (arcadeScore > best) {
           localStorage.setItem('tw_vocab_arcade_best', String(arcadeScore));
-          document.getElementById('home-arcade-best').textContent = arcadeScore;
+          loadDashboardStats();
         }
       } catch (e) {}
 
@@ -2191,6 +2357,15 @@
       const searchEl = document.getElementById('archive-search');
       if (searchEl && cat === 'all') searchEl.value = '';
       switchView('archive');
+      renderArchive();
+    }
+
+    function clearArchiveSearch() {
+      const searchEl = document.getElementById('archive-search');
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.focus();
+      }
       renderArchive();
     }
 
@@ -2224,6 +2399,11 @@
 
     function getFilteredArchive() {
       const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
+      const clearBtn = document.getElementById('archive-clear-btn');
+      if (clearBtn) {
+        if (q.length > 0) clearBtn.classList.remove('hidden');
+        else clearBtn.classList.add('hidden');
+      }
       return ARCHIVE_DB.filter(item => {
         const matchCat = archiveCat === 'all' || item.cat === archiveCat;
         if (!matchCat) return false;
@@ -2232,13 +2412,13 @@
           item.term.toLowerCase().includes(q) ||
           item.tw.toLowerCase().includes(q) ||
           item.desc.toLowerCase().includes(q) ||
-          item.example.toLowerCase().includes(q)
+          item.example.toLowerCase().includes(q) ||
+          (item.sourceTitle && item.sourceTitle.toLowerCase().includes(q))
         );
       });
     }
 
     function renderArchive() {
-      // 1. 動態分類筆數膠囊
       const pillsEl = document.getElementById('archive-pills');
       if (pillsEl) {
         pillsEl.innerHTML = Object.keys(CATEGORY_META).map(key => {
@@ -2254,18 +2434,15 @@
         }).join('');
       }
 
-      // 2. 篩選資料與更新計數
       const filtered = getFilteredArchive();
       const statsEl = document.getElementById('archive-stats');
       if (statsEl) {
         statsEl.textContent = `共收錄 ${ARCHIVE_DB.length} 筆｜目前顯示 ${filtered.length} 筆`;
       }
 
-      // 3. 同步 3D 翻卡資料
       flashList = filtered.length ? [...filtered] : [ARCHIVE_DB[0]];
       if (flashIdx >= flashList.length) flashIdx = 0;
 
-      // 4. 繪製檔案卡片網格
       const grid = document.getElementById('archive-grid');
       if (!grid) return;
 
@@ -2274,6 +2451,20 @@
       } else {
         grid.innerHTML = filtered.map(item => {
           const meta = CATEGORY_META[item.cat] || { label: item.cat, badge: 'bg-ink text-white' };
+          const isShort = item.cat === 'shortvideo';
+          const converted = isShort && shortConvertedSet.has(item.id);
+          let exampleBox = `<div class="text-[11px] text-zinc-500 bg-zinc-100 rounded-lg p-2 font-medium">${item.example}</div>`;
+          if (isShort && item.example.includes('→')) {
+            const parts = item.example.split('→');
+            const cnLine = parts[0].replace('原句：', '').trim();
+            const twLine = parts[1].replace('台味：', '').trim();
+            exampleBox = `
+              <div class="text-[11px] rounded-lg p-2 font-bold border ${converted ? 'bg-emerald-50 border-emeraldTW text-emeraldTW' : 'bg-zinc-100 border-zinc-200 text-zinc-700'}">
+                <div class="font-mono text-[10px] opacity-75">${converted ? '🇹🇼 道地台味：' : '📱 短影音原句：'}</div>
+                <div>${converted ? twLine : cnLine}</div>
+              </div>
+            `;
+          }
           return `
             <article class="bg-card comic-border-3 rounded-2xl p-4 shadow-hard flex flex-col justify-between gap-3">
               <div>
@@ -2288,13 +2479,20 @@
                   🇹🇼 ${item.tw}
                 </div>
                 <p class="text-xs text-zinc-700 leading-relaxed mb-2">${item.desc}</p>
-                <div class="text-[11px] text-zinc-500 bg-zinc-100 rounded-lg p-2 font-medium">${item.example}</div>
+                ${exampleBox}
               </div>
-              ${item.sourceUrl ? `
-                <a href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer" class="block text-center py-1.5 rounded-lg comic-border bg-emeraldTW text-white text-xs font-black hover:brightness-110 transition">
-                  🔍 前往 TFC 官方查核報告 ↗
-                </a>
-              ` : ''}
+              <div class="flex flex-col gap-1.5">
+                ${isShort ? `
+                  <button onclick="toggleShortConvert(${item.id})" class="w-full py-1.5 rounded-lg comic-border text-xs font-black transition cursor-pointer ${converted ? 'bg-emeraldTW text-white' : 'bg-alertYellow hover:bg-amber-300 text-ink'}">
+                    ${converted ? '↩️ 看回短影音原句' : '🔄 一鍵轉換台味模擬'}
+                  </button>
+                ` : ''}
+                ${item.sourceUrl ? `
+                  <a href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer" title="${item.sourceTitle || 'TFC 報告'}" class="block text-center py-1.5 px-2 rounded-lg comic-border bg-emeraldTW text-white text-xs font-black hover:brightness-110 transition truncate">
+                    🔍 閱讀 TFC 本案原文 ↗
+                  </a>
+                ` : ''}
+              </div>
             </article>
           `;
         }).join('');
@@ -2308,7 +2506,7 @@
     function copyArchiveItem(id) {
       const item = ARCHIVE_DB.find(x => x.id === id);
       if (!item) return;
-      const text = `【支語警察總署檔案 #${item.id}】\n詞條：${item.term}\n台灣說法／判定：${item.tw}\n解析：${item.desc}\n${item.example}${item.sourceUrl ? `\n查核來源：${item.sourceUrl}` : ''}`;
+      const text = `【支語警察總署檔案 #${item.id}】\n詞條：${item.term}\n台灣說法／判定：${item.tw}\n解析：${item.desc}\n${item.example}${item.sourceUrl ? `\nTFC 報告原文：${item.sourceUrl}` : ''}`;
       copyText(text);
     }
 
@@ -2324,7 +2522,7 @@
       document.getElementById('flash-tw').textContent = item.tw;
       document.getElementById('flash-desc').textContent = item.desc;
       document.getElementById('flash-source').innerHTML = item.sourceUrl
-        ? `<a href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline text-alertYellow font-black">🔍 TFC 官方報告連結 ↗</a>`
+        ? `<a href="${item.sourceUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="underline text-alertYellow font-black">🔍 ${item.sourceTitle || '前往 TFC 單篇報告原文'} ↗</a>`
         : '';
     }
 
@@ -2376,6 +2574,8 @@
     function showTicket(data) {
       lastTicketData = data;
       const acc = Math.round((data.correct / Math.max(1, data.total)) * 100);
+      saveRunStats(acc);
+
       const wrongCount = data.wrongs.length;
       const fine = acc >= 90 ? 0 : wrongCount * 600;
 
@@ -2427,10 +2627,10 @@
         listEl.innerHTML = `<div class="p-3 rounded-lg border border-emeraldTW bg-emerald-50 text-emeraldTW font-black text-center">🎉 零違規紀錄！全數精準命中，完美守護台灣語感！</div>`;
       } else {
         listEl.innerHTML = data.wrongs.map((w, idx) => `
-          <div class="p-2.5 rounded-lg border border-ticketRed/40 bg-white/75">
+          <div class="p-2.5 rounded-lg border border-ticketRed/40 bg-white/80">
             <div class="font-black text-ticketRed mb-0.5">${idx + 1}. ${w.title}</div>
             <div class="text-zinc-700 leading-relaxed">${w.detail}</div>
-            ${w.url ? `<a href="${w.url}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 underline font-black text-emeraldTW">🔍 前往 TFC 查核來源 ↗</a>` : ''}
+            ${w.url ? `<a href="${w.url}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 underline font-black text-emeraldTW">🔍 ${w.sourceTitle || '閱讀 TFC 本案報告原文'} ↗</a>` : ''}
           </div>
         `).join('');
       }
@@ -2446,7 +2646,7 @@
       const acc = document.getElementById('ticket-acc').textContent;
       const rank = document.getElementById('ticket-rank').textContent;
       const fine = document.getElementById('ticket-fine').textContent;
-      const text = `🧾【支語警察總署舉發通知單】\n單號：${no}\n受檢人：${name}\n科目：${lastTicketData.modeName}\n語感純度：${acc}（${lastTicketData.correct}/${lastTicketData.total}）\n核定官階：${rank}\n台味補修罰鍰：${fine}\n你也來測測自己會不會被開紅單！`;
+      const text = `🧾【支語警察總署舉發通知單 v7.0】\n單號：${no}\n受檢人：${name}\n科目：${lastTicketData.modeName}\n語感純度：${acc}（${lastTicketData.correct}/${lastTicketData.total}）\n核定官階：${rank}\n台味補修罰鍰：${fine}\n你也來測測自己會不會被開紅單！`;
       copyText(text);
     }
 
@@ -2461,7 +2661,7 @@
     }
 
     /* ==========================================================================
-       12. 通用工具（Toast / 剪貼簿複製 / 鍵盤快捷鍵 / 初始化）
+       12. 通用工具（Toast / 剪貼簿複製 / 捲動回到頂部 / 鍵盤快捷鍵 / 初始化）
        ========================================================================== */
     let toastTimer = null;
     function showToast(msg) {
@@ -2488,6 +2688,13 @@
       }
       document.body.removeChild(ta);
     }
+
+    window.addEventListener('scroll', () => {
+      const btn = document.getElementById('back-to-top');
+      if (!btn) return;
+      if (window.scrollY > 360) btn.classList.add('visible');
+      else btn.classList.remove('visible');
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -2518,24 +2725,18 @@
     });
 
     function initApp() {
-      // 渲染支語警察頭像
       setOfficerUI('nav-officer-slot', 'idle');
       setOfficerUI('hero-officer-slot', 'idle');
 
-      // 同步檔案庫總筆數
       const total = ARCHIVE_DB.length;
       document.getElementById('nav-archive-count').textContent = total;
       document.getElementById('home-archive-count').textContent = total;
+      document.getElementById('stat-archive-total').textContent = total;
 
-      // 讀取街機最高分
-      try {
-        const best = localStorage.getItem('tw_vocab_arcade_best') || '0';
-        document.getElementById('home-arcade-best').textContent = best;
-      } catch (e) {}
-
-      // 抽取每日隨機臨檢詞與預渲染檔案庫
+      loadDashboardStats();
       rollDailyCheck(true);
       renderArchive();
+      updateNavActive('home');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
